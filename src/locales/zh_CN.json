@@ -231,6 +231,12 @@
     "subtitleLoad": "字幕加载错误，请尝试重新打开播放器或登录网站",
     "translateFail": "翻译失败"
   },
+  "subtitleDomQueryDialog": {
+    "mode": {
+      "auto": "自动检测",
+      "userInput": "手动输入"
+    }
+  },
   "subtitleTranslate": {
     "single": "单行",
     "double": "双行",

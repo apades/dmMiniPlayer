@@ -6,6 +6,7 @@ import {
   isValidElement,
   ReactElement,
   ReactNode,
+  useEffect,
   useState,
 } from 'react'
 
@@ -37,7 +38,11 @@ const Tabs: FC<Props> = (props) => {
     tabHeaderPosition = 'top',
     tabHeaderClassName,
   } = props
-  const [activeTab, setActiveTab] = useState(value ?? tabs[0].value)
+  const [activeTab, setActiveTab] = useState(() => value ?? tabs[0].value)
+
+  useEffect(() => {
+    setActiveTab(value ?? tabs[0].value)
+  }, [value])
 
   const activeTabIndex = tabs.findIndex((tab) => tab.value === activeTab)
 

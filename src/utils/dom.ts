@@ -1,3 +1,5 @@
+import { dq, DqTarType } from '.'
+
 export function getTopParent(el: HTMLElement) {
   let p = el
   while (true) {
@@ -170,4 +172,49 @@ export function isInstanceofHtmlElement(node: any): node is HTMLElement {
 export function isInstanceofShadowRoot(node: any): node is ShadowRoot {
   const tarWin = node?.ownerDocument?.defaultView ?? window
   return node instanceof tarWin.ShadowRoot
+}
+
+export function isDomQueryStringUnique(
+  queryString: string,
+  tar: DqTarType = document,
+) {
+  return dq(queryString, tar).length === 1
+}
+
+const defaultSkipKeys = [/check(ed)?/, /select(ed)?/, 'hidden']
+
+export function getDomQueryString(
+  el: HTMLElement,
+  options?: Partial<{
+    tar: DqTarType
+    skipKeys: (RegExp | string)[]
+  }>,
+) {
+  const { tar = document, skipKeys = defaultSkipKeys } = options ?? {}
+  const { id, classList, tagName } = el
+
+  let queryString = tagName.toLowerCase()
+  if (id) queryString += `#${id}`
+  if (classList.length > 0)
+    queryString += `.${Array.from(classList)
+      .filter((cls) => !skipKeys.some((key) => cls.match(key)))
+      .join('.')}`
+
+  if (isDomQueryStringUnique(queryString, tar)) return queryString
+
+  const skipAttrKeys = new Set<string>(['class', 'id'])
+  Array.from(el.attributes).forEach((attr) => {
+    if (skipAttrKeys.has(attr.name)) return
+    if (attr.name.startsWith('data-')) return
+
+    queryString += `[${attr.name}="${attr.value}"]`
+  })
+
+  if (isDomQueryStringUnique(queryString, tar)) {
+    console.warn(
+      `Dom query string is still not unique with strict mode: ${queryString}`,
+    )
+  }
+
+  return queryString
 }

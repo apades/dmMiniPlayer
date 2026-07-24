@@ -58,3 +58,15 @@ export type PartialIncludes<
 export type Omit<T, K extends keyof T> = Pick<T, Exclude<keyof T, K>>
 
 export type Nullable<T> = T | null | undefined
+
+type Concat<
+  K extends string,
+  P extends string,
+> = `${K}${'' extends P ? '' : '.'}${P}`
+
+export type DeepKeys<T> =
+  T extends Record<string, unknown>
+    ? {
+        [K in keyof T]-?: `${K & string}` | Concat<K & string, DeepKeys<T[K]>>
+      }[keyof T]
+    : ''

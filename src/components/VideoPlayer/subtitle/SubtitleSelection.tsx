@@ -15,6 +15,8 @@ import classNames from 'classnames'
 import { runInAction } from 'mobx'
 import { observer, useObserver } from 'mobx-react'
 import { type FC, memo, useContext, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useSubtitleDomQueryDialog } from './SubtitleDomQueryDialog'
 
 type MenuTab = 'subtitle' | 'translate'
 
@@ -66,10 +68,13 @@ const SubtitleSelectionInner: FC<Props> = observer((props) => {
 
 const Menu: FC<Props> = observer((props) => {
   const { subtitleManager } = props
+  const { videoPlayerRef } = useContext(vpContext)
   const activeLabel = subtitleManager.activeSubtitleLabel
+  const [domQueryDialog, root] = useSubtitleDomQueryDialog()
 
   return (
     <div className="w-[150px]">
+      {createPortal(root, videoPlayerRef.current!)}
       <Tabs
         className=" bg-[#000] rounded-[4px] p-[4px] text-[14px] text-white max-h-[calc(100vh-var(--area-height)-10px)] custom-scrollbar overflow-auto"
         tabs={[
@@ -90,7 +95,21 @@ const Menu: FC<Props> = observer((props) => {
               <>
                 {[
                   {
-                    key: 'add',
+                    key: 'add-from-dom-query',
+                    label: (
+                      <div className="relative w-full h-full f-center cursor-pointer gap-1">
+                        <Iconfont type="lasso_add" size={14} />
+                        捕获网页字幕
+                      </div>
+                    ),
+                    onClick: async () => {
+                      const value = await domQueryDialog.openModal()
+                      console.log('val', value)
+                    },
+                    isActive: false,
+                  },
+                  {
+                    key: 'add-from-file',
                     label: (
                       <div className="relative w-full h-full f-center cursor-pointer gap-1">
                         <PlusSquareOutlined />
@@ -111,6 +130,21 @@ const Menu: FC<Props> = observer((props) => {
                     onClick: async () => {},
                     isActive: false,
                   },
+                ].map((v, i) => (
+                  <div
+                    key={i}
+                    className={classNames(
+                      'h-[24px] px-[4px] rounded-[4px] text-ellipsis text-center cursor-pointer hover:bg-gray-800 w-full transition-colors whitespace-nowrap overflow-hidden leading-[24px]',
+                      v.isActive && 'text-[var(--color-main)]',
+                      i !== 0 && 'mt-1',
+                    )}
+                    onClick={v.onClick}
+                  >
+                    {v.label}
+                  </div>
+                ))}
+                <div className="h-[1px] bg-gray-800 my-1"></div>
+                {[
                   ...subtitleManager.subtitleItems.map((subtitleItem, i) => {
                     return {
                       key: i,
