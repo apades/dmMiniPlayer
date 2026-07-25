@@ -1,5 +1,5 @@
-import { useContext, useEffect } from 'react'
-import { isDocPIP, minmax, ownerWindow } from '@root/utils'
+import { useContext, useEffect, useState } from 'react'
+import { isDocPIP, minmax, onceCallWithMap, ownerWindow } from '@root/utils'
 import configStore from '@root/store/config'
 import { PlayerEvent } from '@root/core/event'
 import useTargetEventListener from '@root/hook/useTargetEventListener'
@@ -197,3 +197,22 @@ export const useWebVideoEventsInit = () => {
     webVideo,
   )
 }
+
+export const useAudioContext = () => {
+  const [audioContext] = useState<AudioContext>(() => {
+    if (!window.audioContext) {
+      window.audioContext = new AudioContext()
+    }
+
+    return window.audioContext
+  })
+
+  return audioContext
+}
+
+export const getMediaSource = onceCallWithMap(
+  (audioContext: AudioContext, videoEl: HTMLVideoElement) => {
+    const source = audioContext.createMediaElementSource(videoEl)
+    return source
+  },
+)
