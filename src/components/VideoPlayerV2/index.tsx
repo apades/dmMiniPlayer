@@ -102,8 +102,14 @@ const CORNER_ACTION_BTN_CLASS = classNames(
 const VideoPlayerV2Inner = observer(
   forwardRef<VideoPlayerHandle, VpInnerProps>((props, ref) => {
     const forceUpdate = useUpdate()
-    const { isLive, keyBinding, keydownWindow, videoPreviewManger, eventBus } =
-      useContext(vpContext)
+    const {
+      isLive,
+      keyBinding,
+      keydownWindow,
+      videoPreviewManger,
+      eventBus,
+      subtitleManager,
+    } = useContext(vpContext)
     const [isFullInWeb, setFullInWeb] = useState(false)
     const [isFullscreen, setFullscreen] = useState(false)
     const [isLocked, setIsLocked] = useState(false)
@@ -120,10 +126,6 @@ const VideoPlayerV2Inner = observer(
       keyBinding.updateKeydownWindow(keydownWindow)
     }, [keydownWindow])
 
-    const subtitleManager = useMemo(() => {
-      if (props.subtitleManager) return props.subtitleManager
-      else return new CommonSubtitleManager()
-    }, [props.subtitleManager])
     useUnmount(() => {
       subtitleManager.unload()
     })
@@ -496,9 +498,7 @@ const VideoPlayerV2Inner = observer(
                 <PlayedTime />
 
                 <div className="f-i-center gap-1">
-                  {configStore.bp_subtitle && (
-                    <SubtitleSelection subtitleManager={subtitleManager} />
-                  )}
+                  {configStore.bp_subtitle && <SubtitleSelection />}
 
                   {configStore.bp_danmaku && <DanmakuSettingBtn />}
 

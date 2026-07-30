@@ -17,16 +17,13 @@ import { observer, useObserver } from 'mobx-react'
 import { type FC, memo, useContext, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useSubtitleDomQueryDialog } from './SubtitleDomQueryDialog'
+import SubtitleSelectionMenuChild_subtitleSTT from './SubtitleSelectionMenuChild_subtitleSTT'
 
 type MenuTab = 'subtitle' | 'translate'
 
-type Props = {
-  subtitleManager: SubtitleManager
-}
+type Props = {}
 const SubtitleSelectionInner: FC<Props> = observer((props) => {
-  const { subtitleManager } = props
-  const activeLabel = subtitleManager.activeSubtitleLabel
-  const { eventBus, videoPlayerRef } = useContext(vpContext)
+  const { eventBus, videoPlayerRef, subtitleManager } = useContext(vpContext)
 
   const handleChangeVisible = useMemoizedFn(() => {
     runInAction(() => {
@@ -51,7 +48,7 @@ const SubtitleSelectionInner: FC<Props> = observer((props) => {
 
   return (
     <Dropdown
-      menuRender={() => <Menu {...props} />}
+      menuRender={() => <Menu />}
       getPopupContainer={(node) =>
         videoPlayerRef.current || node.ownerDocument.body!
       }
@@ -66,15 +63,9 @@ const SubtitleSelectionInner: FC<Props> = observer((props) => {
   )
 })
 
-const Menu: FC<Props> = observer((props) => {
-  const { subtitleManager } = props
-  const { videoPlayerRef } = useContext(vpContext)
-  const activeLabel = subtitleManager.activeSubtitleLabel
-  const [domQueryDialog, root] = useSubtitleDomQueryDialog()
-
+const Menu: FC = observer(() => {
   return (
     <div className="w-[150px]">
-      {createPortal(root, videoPlayerRef.current!)}
       <Tabs
         className=" bg-[#000] rounded-[4px] p-[4px] text-[14px] text-white max-h-[calc(100vh-var(--area-height)-10px)] custom-scrollbar overflow-auto"
         tabs={[
@@ -91,86 +82,7 @@ const Menu: FC<Props> = observer((props) => {
               </button>
             ),
             value: 'subtitle',
-            content: (
-              <>
-                {[
-                  {
-                    key: 'add-from-dom-query',
-                    label: (
-                      <div className="relative w-full h-full f-center cursor-pointer gap-1">
-                        <Iconfont type="lasso_add" size={14} />
-                        捕获网页字幕
-                      </div>
-                    ),
-                    onClick: async () => {
-                      const value = await domQueryDialog.openModal()
-                      console.log('val', value)
-                    },
-                    isActive: false,
-                  },
-                  {
-                    key: 'add-from-file',
-                    label: (
-                      <div className="relative w-full h-full f-center cursor-pointer gap-1">
-                        <PlusSquareOutlined />
-                        {t('vp.addNewSubtitle')}
-                        <input
-                          className="absolute w-full left-0 top-0 h-full opacity-0 cursor-pointer"
-                          type="file"
-                          onChange={(e) => {
-                            const file = e.target.files?.[0]
-                            if (!file) return
-                            subtitleManager.addFileSubtitle(file)
-                          }}
-                          accept=".srt, .ass"
-                          title=""
-                        />
-                      </div>
-                    ),
-                    onClick: async () => {},
-                    isActive: false,
-                  },
-                ].map((v, i) => (
-                  <div
-                    key={i}
-                    className={classNames(
-                      'h-[24px] px-[4px] rounded-[4px] text-ellipsis text-center cursor-pointer hover:bg-gray-800 w-full transition-colors whitespace-nowrap overflow-hidden leading-[24px]',
-                      v.isActive && 'text-[var(--color-main)]',
-                      i !== 0 && 'mt-1',
-                    )}
-                    onClick={v.onClick}
-                  >
-                    {v.label}
-                  </div>
-                ))}
-                <div className="h-[1px] bg-gray-800 my-1"></div>
-                {[
-                  ...subtitleManager.subtitleItems.map((subtitleItem, i) => {
-                    return {
-                      key: i,
-                      label: subtitleItem.label,
-                      onClick: () => {
-                        subtitleManager.useSubtitle(subtitleItem.label)
-                        subtitleManager.showSubtitle = true
-                      },
-                      isActive: activeLabel == subtitleItem.label,
-                    }
-                  }),
-                ].map((v, i) => (
-                  <div
-                    key={i}
-                    className={classNames(
-                      'h-[24px] px-[4px] rounded-[4px] text-ellipsis text-center cursor-pointer hover:bg-gray-800 w-full transition-colors whitespace-nowrap overflow-hidden leading-[24px]',
-                      v.isActive && 'text-[var(--color-main)]',
-                      i !== 0 && 'mt-1',
-                    )}
-                    onClick={v.onClick}
-                  >
-                    {v.label}
-                  </div>
-                ))}
-              </>
-            ),
+            content: <MenuChild_Subtitle />,
           },
           {
             label: (
@@ -192,6 +104,116 @@ const Menu: FC<Props> = observer((props) => {
         adjustContent="bottom"
       ></Tabs>
     </div>
+  )
+})
+
+const MenuChild_Subtitle: FC = observer(() => {
+  const { videoPlayerRef, subtitleManager } = useContext(vpContext)
+  const activeLabel = subtitleManager.activeSubtitleLabel
+  const [domQueryDialog, root] = useSubtitleDomQueryDialog()
+  const [isSttTab, setSttTab] = useState(false)
+
+  if (isSttTab)
+    return (
+      <SubtitleSelectionMenuChild_subtitleSTT
+        onClose={() => setSttTab(false)}
+      />
+    )
+
+  return (
+    <>
+      {createPortal(root, videoPlayerRef.current!)}
+      {[
+        {
+          key: 'add-from-web-stt',
+          label: (
+            <div className="relative w-full h-full f-center cursor-pointer gap-1">
+              web STT字幕
+            </div>
+          ),
+          onClick: async () => {
+            setSttTab(true)
+          },
+          isActive: false,
+        },
+        {
+          key: 'add-from-dom-query',
+          label: (
+            <div className="relative w-full h-full f-center cursor-pointer gap-1">
+              <Iconfont type="lasso_add" size={14} />
+              捕获网页字幕
+            </div>
+          ),
+          onClick: async () => {
+            const value = await domQueryDialog.openModal()
+            console.log('val', value)
+          },
+          isActive: false,
+        },
+        {
+          key: 'add-from-file',
+          label: (
+            <div className="relative w-full h-full f-center cursor-pointer gap-1">
+              <PlusSquareOutlined />
+              {t('vp.addNewSubtitle')}
+              <input
+                className="absolute w-full left-0 top-0 h-full opacity-0 cursor-pointer"
+                type="file"
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  if (!file) return
+                  subtitleManager.addFileSubtitle(file)
+                }}
+                accept=".srt, .ass"
+                title=""
+              />
+            </div>
+          ),
+          onClick: async () => {},
+          isActive: false,
+        },
+      ].map((v, i) => (
+        <div
+          key={i}
+          className={classNames(
+            'h-[24px] px-[4px] rounded-[4px] text-ellipsis text-center cursor-pointer hover:bg-gray-800 w-full transition-colors whitespace-nowrap overflow-hidden leading-[24px]',
+            v.isActive && 'text-[var(--color-main)]',
+            i !== 0 && 'mt-1',
+          )}
+          onClick={v.onClick}
+        >
+          {v.label}
+        </div>
+      ))}
+      {!!subtitleManager.subtitleItems.length && (
+        <div className="h-[1px] bg-gray-800 my-1"></div>
+      )}
+      {[
+        ...subtitleManager.subtitleItems.map((subtitleItem, i) => {
+          return {
+            key: i,
+            label: subtitleItem.label,
+            onClick: () => {
+              subtitleManager.useSubtitle(subtitleItem.label)
+              subtitleManager.showSubtitle = true
+            },
+            isActive: activeLabel == subtitleItem.label,
+          }
+        }),
+      ].map((v, i) => (
+        <div
+          key={i}
+          className={classNames(
+            'h-[24px] px-[4px] rounded-[4px] text-ellipsis text-center cursor-pointer hover:bg-gray-800 w-full transition-colors whitespace-nowrap overflow-hidden leading-[24px]',
+            v.isActive && 'text-[var(--color-main)]',
+            i !== 0 && 'mt-1',
+          )}
+          onClick={v.onClick}
+        >
+          {v.label}
+        </div>
+      ))}
+    </>
   )
 })
 
@@ -260,7 +282,7 @@ const TranslatePanel: FC = observer((props) => {
 })
 
 const SubtitleSelection: FC<Props> = memo((props) => {
-  const { isLive } = useContext(vpContext)
+  const { isLive, subtitleManager } = useContext(vpContext)
   if (isLive) return null
   return (
     <FileDropper
@@ -273,7 +295,7 @@ const SubtitleSelection: FC<Props> = memo((props) => {
       }
       handleDrop={async (dataTransfer) => {
         const file = dataTransfer.files[0]
-        props.subtitleManager.addFileSubtitle(file)
+        subtitleManager.addFileSubtitle(file)
       }}
       getPopupContainer={() =>
         window?.documentPictureInPicture?.window?.document?.body ??

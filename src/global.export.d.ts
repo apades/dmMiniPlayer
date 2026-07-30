@@ -33,6 +33,15 @@ declare global {
     __LOCALE: Language
     provider?: WebProvider
 
+    SpeechRecognition: {
+      prototype: SpeechRecognition
+      new (): SpeechRecognition
+    }
+    webkitSpeechRecognition: {
+      prototype: SpeechRecognition
+      new (): SpeechRecognition
+    }
+
     // RestrictionTarget: {
     //   fromElement: (el: HTMLElement) => RestrictionTarget
     // }
@@ -44,6 +53,19 @@ declare global {
   }
   const CropTarget: {
     fromElement: (el: HTMLElement) => Promise<CropTarget>
+  }
+  interface SpeechRecognition {
+    continuous: boolean
+    interimResults: boolean
+    lang: string
+    start: (track?: MediaStreamTrack) => void
+    stop: () => void
+    onresult: (event: SpeechRecognitionEvent) => void
+    onerror: (event: SpeechRecognitionErrorEvent) => void
+    onnomatch: (event: SpeechRecognitionErrorEvent) => void
+    onend: (event: SpeechRecognitionEvent) => void
+    onstart: (event: SpeechRecognitionEvent) => void
+    onspeechend: (event: SpeechRecognitionEvent) => void
   }
 }
 

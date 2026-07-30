@@ -1,5 +1,11 @@
 import { useContext, useEffect, useState } from 'react'
-import { isDocPIP, minmax, onceCallWithMap, ownerWindow } from '@root/utils'
+import {
+  isDocPIP,
+  minmax,
+  onceCallWithMap,
+  ownerWindow,
+  tryCatch,
+} from '@root/utils'
 import configStore from '@root/store/config'
 import { PlayerEvent } from '@root/core/event'
 import useTargetEventListener from '@root/hook/useTargetEventListener'
@@ -216,3 +222,17 @@ export const getMediaSource = onceCallWithMap(
     return source
   },
 )
+
+export const useWebSpeechRecognition = (bcp47Lang: string) => {
+  const [recognition] = useState<SpeechRecognition>(() => {
+    const getSpeechRecognition = () => {
+      if (window.webkitSpeechRecognition)
+        return new window.webkitSpeechRecognition()
+      return new window.SpeechRecognition()
+    }
+
+    const recognition = getSpeechRecognition()
+    return recognition
+  })
+  return recognition
+}
