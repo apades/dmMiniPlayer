@@ -1,16 +1,20 @@
+import { ElementPicker } from '@apad/element-picker'
 import {
   createDialogWithConfirmChildren,
-  useDialog,
   useDialogWithConfirm,
 } from '@root/components/Dialog'
 import { Radio } from '@root/components/Radio/Radio'
 import { getSubtitleFromAutoDomQuery } from '@root/core/SubtitleManager/getSubtitleFromDomQuery'
 import { useOnce } from '@root/hook'
-import { entries, enumArray, enumDataMapWithI18n } from '@root/utils'
+import { entries, enumDataMapWithI18n } from '@root/utils'
 import { getDomQueryString } from '@root/utils/dom'
 import { t } from '@root/utils/i18n'
 import { useMemoizedFn } from 'ahooks'
 import { useEffect, useState } from 'react'
+
+function getPageDocument() {
+  return window.top?.document ?? document
+}
 
 export const SubtitleDomQueryMode = enumDataMapWithI18n({
   auto: {
@@ -29,31 +33,59 @@ const subtitleDomQueryDialog = createDialogWithConfirmChildren<string>(
       { value: string; dom: HTMLElement }[]
     >([])
     const [value, setValue] = useState('')
+    const pageDoc = getPageDocument()
 
     const autoCheck = useMemoizedFn(() => {
       const autoGet = getSubtitleFromAutoDomQuery()
       console.log('autoGet', autoGet)
       if (autoGet.length > 0) {
-        setQueryMode('auto')
         const options = autoGet.map((dom) => ({
-          value: getDomQueryString(dom),
+          value: getDomQueryString(dom, { tar: pageDoc }),
           dom,
         }))
         setAutoModeOptions(options)
+        setQueryMode('auto')
         setValue(options[0].value)
       }
     })
 
     useEffect(() => {
-      setValue('')
       if (queryMode === 'auto') {
         autoCheck()
+        return
       }
-    }, [queryMode])
+      setValue('')
+    }, [queryMode, autoCheck])
 
     useOnce(() => {
       autoCheck()
     })
+
+    useEffect(() => {
+      if (queryMode !== 'auto' || !value) return
+      const selected = autoModeOptions.find((item) => item.value === value)
+      const picker = new ElementPicker({
+        selector: selected?.dom ?? value,
+        document: pageDoc,
+        showPanel: false,
+      })
+      return () => picker.destroy()
+    }, [queryMode, value, autoModeOptions, pageDoc])
+
+    useEffect(() => {
+      if (queryMode !== 'userInput') return
+      const picker = new ElementPicker({
+        type: 'single',
+        document: pageDoc,
+        showPanel: false,
+      })
+      const syncValue = () => {
+        if (picker.cssSelector) setValue(picker.cssSelector)
+      }
+      picker.on('select', syncValue)
+      picker.start()
+      return () => picker.destroy()
+    }, [queryMode, pageDoc])
 
     props.onConfirm(value)
 
@@ -92,8 +124,12 @@ const subtitleDomQueryDialog = createDialogWithConfirmChildren<string>(
         </div>
         <div className="rounded-md bg-green-400 p-2 relative pl-6">
           <div className="absolute top-1 left-1">💡</div>
-          <p>- 在原网页的播放器中打开字幕，即可让程序尝试自动捕捉字幕元素</p>
-          <p>- 可以在原网页中点击字幕元素，由程序生成捕获元素特征字符串</p>
+          {queryMode === 'auto' && (
+            <p>- 在原网页的播放器中打开字幕，即可让程序尝试自动捕捉字幕元素</p>
+          )}
+          {queryMode === 'userInput' && (
+            <p>- 可以在原网页中点击字幕元素，由程序生成捕获元素特征字符串</p>
+          )}
         </div>
       </div>
     )

@@ -37,7 +37,7 @@ class SubtitleManager extends Events2<SubtitleManagerEvents> {
   translateMode: keyof typeof TranslateMode = TranslateMode.none
   translateService: keyof typeof TranslateService = TranslateService.Google
 
-  nowSubtitleItemsLabel: string = ''
+  nowSubtitleItem: SubtitleItem | null = null
 
   protected onUnloadFn: (() => void)[] = []
   protected addOnUnloadFn(fn: () => void) {
@@ -56,7 +56,7 @@ class SubtitleManager extends Events2<SubtitleManagerEvents> {
       activeSubtitleLabel: observable,
       showSubtitle: true,
       translateMode: true,
-      nowSubtitleItemsLabel: true,
+      nowSubtitleItem: true,
       translateService: true,
     })
 
@@ -100,12 +100,14 @@ class SubtitleManager extends Events2<SubtitleManagerEvents> {
     const label = file.name
     const cacheKey = `custom-${label}`
 
+    const subtitleItem: SubtitleItem = { label, value: label, from: 'file' }
+
     // 如果已緩存，直接重新掛載
     if (this.subtitleCache.has(cacheKey)) {
       if (!this.subtitleItems.find((item) => item.label === label)) {
-        this.subtitleItems.push({ label, value: label })
+        this.subtitleItems.push(subtitleItem)
       }
-      this.useSubtitle(label)
+      this.useSubtitle(subtitleItem)
       return
     }
 
@@ -129,9 +131,9 @@ class SubtitleManager extends Events2<SubtitleManagerEvents> {
     }
     console.log('解析后的rows', rows)
 
-    this.subtitleItems.push({ label, value: label })
+    this.subtitleItems.push(subtitleItem)
     this.subtitleCache.set(cacheKey, { rows })
-    this.useSubtitle(label)
+    this.useSubtitle(subtitleItem)
   }
 
   protected listenVideoEvents(video = this.video) {
@@ -203,26 +205,24 @@ class SubtitleManager extends Events2<SubtitleManagerEvents> {
     this.listenVideoEvents(video)
   }
 
-  async useSubtitle(subtitleItemsLabel: string) {
+  async useSubtitle(subtitleItem: SubtitleItem) {
     runInAction(() => {
-      this.nowSubtitleItemsLabel = subtitleItemsLabel
+      this.nowSubtitleItem = subtitleItem
     })
   }
 
   protected async autoloadSubtitle() {
-    const subtitleItemsLabel = this.nowSubtitleItemsLabel
+    const subtitleItem = this.nowSubtitleItem
     const translateService = this.translateService
     const translateMode = this.translateMode
-    if (!subtitleItemsLabel) return
+    if (!subtitleItem) return
     this.resetSubtitleState()
-    this.activeSubtitleLabel = subtitleItemsLabel
+    this.activeSubtitleLabel = subtitleItem.label
     // let subtitleData = this.subtitleCache.get(
-    //   `${subtitleItemsLabel}-${translateMode}`,
+    //   `${subtitleItem.label}-${translateMode}`,
     // )
     let subtitleData = null as { rows: SubtitleRow[] } | null
-    const subtitleItemsValue = this.subtitleItems.find(
-      (item) => item.label === subtitleItemsLabel,
-    )?.value
+    const subtitleItemsValue = subtitleItem.value
 
     await (async () => {
       if (!subtitleData && subtitleItemsValue) {
@@ -301,7 +301,7 @@ class SubtitleManager extends Events2<SubtitleManagerEvents> {
       this.rows = [...subtitleData.rows]
 
       this.subtitleCache.set(
-        `${subtitleItemsLabel}-${translateMode}`,
+        `${subtitleItem.label}-${translateMode}`,
         subtitleData,
       )
     }

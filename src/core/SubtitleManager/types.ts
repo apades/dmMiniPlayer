@@ -1,6 +1,7 @@
 export type SubtitleItem = {
   label: string
   value: string
+  from: 'file' | 'api' | 'webQuery'
 }
 
 export type SubtitleRow = {

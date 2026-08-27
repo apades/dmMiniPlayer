@@ -82,6 +82,7 @@ export default abstract class SubtitleDomCaptureManager extends SubtitleManager 
               return {
                 label: text,
                 value: text,
+                from: 'webQuery',
               }
             }),
           )
@@ -146,12 +147,12 @@ export default abstract class SubtitleDomCaptureManager extends SubtitleManager 
   }
 
   override async autoloadSubtitle() {
-    const subtitleItemsLabel = this.nowSubtitleItemsLabel
-    if (!subtitleItemsLabel) return
+    const subtitleItem = this.nowSubtitleItem
+    if (!subtitleItem) return
     this.resetSubtitleState()
-    this.activeSubtitleLabel = subtitleItemsLabel
+    this.activeSubtitleLabel = subtitleItem.label
 
-    const el = this.#labelToClickChildElMap.get(subtitleItemsLabel)
+    const el = this.#labelToClickChildElMap.get(subtitleItem.label)
     if (el) {
       el.click()
     }

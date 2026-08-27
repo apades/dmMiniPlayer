@@ -29,7 +29,7 @@ const SubtitleSelectionInner: FC<Props> = observer((props) => {
     runInAction(() => {
       if (!subtitleManager.activeSubtitleLabel) {
         if (subtitleManager.subtitleItems.length) {
-          subtitleManager.useSubtitle(subtitleManager.subtitleItems[0].label)
+          subtitleManager.useSubtitle(subtitleManager.subtitleItems[0])
           subtitleManager.showSubtitle = true
         } else {
           return console.log('No subtitle')
@@ -194,7 +194,7 @@ const MenuChild_Subtitle: FC = observer(() => {
             key: i,
             label: subtitleItem.label,
             onClick: () => {
-              subtitleManager.useSubtitle(subtitleItem.label)
+              subtitleManager.useSubtitle(subtitleItem)
               subtitleManager.showSubtitle = true
             },
             isActive: activeLabel == subtitleItem.label,
