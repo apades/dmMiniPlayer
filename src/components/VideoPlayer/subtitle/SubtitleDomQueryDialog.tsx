@@ -125,10 +125,10 @@ const subtitleDomQueryDialog = createDialogWithConfirmChildren<string>(
         <div className="rounded-md bg-green-400 p-2 relative pl-6">
           <div className="absolute top-1 left-1">💡</div>
           {queryMode === 'auto' && (
-            <p>- 在原网页的播放器中打开字幕，即可让程序尝试自动捕捉字幕元素</p>
+            <p>- {t('subtitleDomQueryDialog.tips.auto')}</p>
           )}
           {queryMode === 'userInput' && (
-            <p>- 可以在原网页中点击字幕元素，由程序生成捕获元素特征字符串</p>
+            <p>- {t('subtitleDomQueryDialog.tips.userInput')}</p>
           )}
         </div>
       </div>
@@ -138,7 +138,13 @@ const subtitleDomQueryDialog = createDialogWithConfirmChildren<string>(
 
 export const useSubtitleDomQueryDialog = () => {
   return useDialogWithConfirm({
-    title: '捕获网页字幕',
+    title: t('vp.captureWebSubtitle'),
     children: subtitleDomQueryDialog,
   })
 }
+
+const subtitleDomQueryEditDialog = createDialogWithConfirmChildren<string>(
+  (props) => {
+    return <div>subtitleDomQueryEditDialog</div>
+  },
+)

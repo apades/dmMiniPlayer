@@ -208,7 +208,8 @@
   },
   "vp": {
     "speed": "倍速中 >>",
-    "addNewSubtitle": "添加新的字幕",
+    "addNewSubtitle": "从文件加载字幕",
+    "captureWebSubtitle": "捕获网页字幕",
     "subtitleSupport": "支持 .srt .ass",
     "playList": "播放列表",
     "recommendedList": "推荐列表",
@@ -235,6 +236,10 @@
     "mode": {
       "auto": "自动检测",
       "userInput": "手动输入"
+    },
+    "tips": {
+      "auto": "在原网页的播放器中打开字幕，即可让程序尝试自动捕捉字幕元素",
+      "userInput": "可以在原网页中点击字幕元素，由程序生成捕获元素特征字符串"
     }
   },
   "subtitleTranslate": {

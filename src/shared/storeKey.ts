@@ -31,3 +31,8 @@ export const LOCALE = key<Language>('LOCALE')
 export const DANMAKU_VISIBLE = key<boolean>('DANMAKU_VISIBLE')
 
 export const NEED_RELOAD = key<boolean>('NEED_RELOAD')
+
+export const GET_WEB_QUERY_SUBTITLE_CONFIG = (host = location.host) =>
+  key<{
+    selector: string
+  }>(`WEBQ_SUBTITLE_CONF_${host}`)

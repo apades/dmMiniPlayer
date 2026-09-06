@@ -1,5 +1,6 @@
 import {
   addEventListener,
+  dq1,
   enumArray,
   readTextFromFile,
   tryCatch,
@@ -14,6 +15,7 @@ import { PlayerComponent } from '../types'
 import assParser from './subtitleParser/ass'
 import srtParser from './subtitleParser/srt'
 import type { SubtitleItem, SubtitleManagerEvents, SubtitleRow } from './types'
+import { monitorSubtitleChanges } from './getSubtitleFromDomQuery'
 
 export const TranslateMode = enumArray(['none', 'single', 'double'] as const)
 export const TranslateService = enumArray([
@@ -22,12 +24,14 @@ export const TranslateService = enumArray([
   /*  'AI' */
 ] as const)
 
+type SubtitleData = { rows: SubtitleRow[] }
+
 class SubtitleManager extends Events2<SubtitleManagerEvents> {
   initd = false
   subtitleItems: SubtitleItem[] = []
 
   video?: HTMLVideoElement
-  private subtitleCache = new Map<string, { rows: SubtitleRow[] }>()
+  private subtitleCache = new Map<string, SubtitleData>()
   /**正在使用的字幕rows */
   rows: SubtitleRow[] = []
   rowIndex = 0
@@ -75,12 +79,14 @@ class SubtitleManager extends Events2<SubtitleManagerEvents> {
     this.video = video
 
     this.initing = true
+    this.emit('initing')
     const [err] = await tryCatch(async () => this.onInit())
     this.initing = false
     if (err) {
       toast.error(t('error.subtitleLoad'))
     }
     this.initd = true
+    this.emit('initd')
   }
   onInit() {}
   unload() {
@@ -98,12 +104,12 @@ class SubtitleManager extends Events2<SubtitleManagerEvents> {
 
   async addFileSubtitle(file: File) {
     const label = file.name
-    const cacheKey = `custom-${label}`
 
     const subtitleItem: SubtitleItem = { label, value: label, from: 'file' }
+    const cache = this.getSubtitleDataCache(subtitleItem)
 
     // 如果已緩存，直接重新掛載
-    if (this.subtitleCache.has(cacheKey)) {
+    if (cache) {
       if (!this.subtitleItems.find((item) => item.label === label)) {
         this.subtitleItems.push(subtitleItem)
       }
@@ -129,18 +135,28 @@ class SubtitleManager extends Events2<SubtitleManagerEvents> {
         return
       }
     }
-    console.log('解析后的rows', rows)
 
     this.subtitleItems.push(subtitleItem)
-    this.subtitleCache.set(cacheKey, { rows })
+    this.setSubtitleDataCache(subtitleItem, { rows })
     this.useSubtitle(subtitleItem)
+  }
+
+  async addWebQuerySubtitle(config: { selector: string }) {
+    const label = config.selector
+
+    // 该模式不能cache
+    const subtitleItem: SubtitleItem = { label, value: label, from: 'webQuery' }
+    this.subtitleItems.push(subtitleItem)
+    // this.useSubtitle(subtitleItem)
+    return subtitleItem
   }
 
   protected listenVideoEvents(video = this.video) {
     if (!video) throw Error(ERROR_MSG.unInitVideoEl)
-
     // 先清理旧监听，防重复绑定
     this.videoUnListen()
+    // webQuery 字幕不監聽視頻事件
+    if (this.nowSubtitleItem?.from === 'webQuery') return
 
     const activeRowEndTimes = new Map<SubtitleRow, number>()
 
@@ -199,6 +215,24 @@ class SubtitleManager extends Events2<SubtitleManagerEvents> {
     }
   }
 
+  protected setSubtitleDataCache(
+    subtitleItem: SubtitleItem,
+    subtitleData: SubtitleData,
+  ) {
+    this.subtitleCache.set(
+      `${subtitleItem.from}-${subtitleItem.label}`,
+      subtitleData,
+    )
+  }
+  protected getSubtitleDataCache(
+    subtitleItem: SubtitleItem,
+  ): SubtitleData | null {
+    return (
+      this.subtitleCache.get(`${subtitleItem.from}-${subtitleItem.label}`) ??
+      null
+    )
+  }
+
   updateVideo(video: HTMLVideoElement) {
     this.videoUnListen()
     this.video = video
@@ -212,22 +246,74 @@ class SubtitleManager extends Events2<SubtitleManagerEvents> {
   }
 
   protected async autoloadSubtitle() {
-    const subtitleItem = this.nowSubtitleItem
+    const nowSubtitleItem = this.nowSubtitleItem
     const translateService = this.translateService
     const translateMode = this.translateMode
-    if (!subtitleItem) return
+    if (!nowSubtitleItem) return
     this.resetSubtitleState()
-    this.activeSubtitleLabel = subtitleItem.label
-    // let subtitleData = this.subtitleCache.get(
-    //   `${subtitleItem.label}-${translateMode}`,
-    // )
-    let subtitleData = null as { rows: SubtitleRow[] } | null
-    const subtitleItemsValue = subtitleItem.value
+    this.activeSubtitleLabel = nowSubtitleItem.label
+    const subtitleItemsValue = nowSubtitleItem.value
 
-    await (async () => {
-      if (!subtitleData && subtitleItemsValue) {
+    const translateServiceFn = (() => {
+      switch (translateService) {
+        case TranslateService.Google:
+          return (texts: string[]) => googleTranslate(texts, getNowLang())
+        case TranslateService.Bing:
+          return (texts: string[]) => bingTranslate(texts, getNowLang())
+        default:
+          return (texts: string[]) => Promise.resolve(texts)
+      }
+    })()
+
+    switch (nowSubtitleItem.from) {
+      case 'webQuery': {
+        let lastRows: SubtitleRow[] = []
+        const unmonitor = monitorSubtitleChanges(
+          dq1(nowSubtitleItem.value, window.top?.document)!,
+          (nowTexts) => {
+            lastRows.forEach((row) => {
+              this.emit('row-leave', row)
+            })
+            // if (!nowTexts.length) {
+            //   lastRows.forEach((row) => {
+            //     this.emit('row-leave', row)
+            //   })
+            //   lastRows.length = 0
+            //   return
+            // }
+
+            const nowRows: SubtitleRow[] = nowTexts.map((text, i) => {
+              const data = {
+                startTime: this.video?.currentTime ?? 0,
+                endTime: 999999,
+                id: new Date().getTime() + '-' + i,
+                text,
+                translatedText: '...',
+              }
+
+              translateServiceFn([text]).then(([translatedText]) => {
+                data.translatedText = translatedText
+                this.emit('row-update', data)
+              })
+
+              return data
+            })
+
+            nowRows.forEach((row) => {
+              this.emit('row-enter', row)
+            })
+            lastRows = nowRows
+          },
+        )
+        this.once('reset', () => {
+          unmonitor()
+        })
+        break
+      }
+      case 'api':
+      case 'file': {
         const [err, subtitleRows] = await tryCatch(() => {
-          const cache = this.subtitleCache.get(`custom-${subtitleItemsValue}`)
+          const cache = this.getSubtitleDataCache(nowSubtitleItem)
           if (cache) return cache.rows
           return this.loadSubtitle(subtitleItemsValue)
         })
@@ -237,73 +323,38 @@ class SubtitleManager extends Events2<SubtitleManagerEvents> {
           return
         }
 
+        let subtitleData: { rows: SubtitleRow[] } = { rows: subtitleRows }
+
         if (this.translateMode !== TranslateMode.none) {
           const loadingId = toast.loading(t('subtitleTranslate.translating'))
-          const [err, translatedTexts] = await tryCatch(() => {
-            switch (translateService) {
-              case TranslateService.Google:
-                return googleTranslate(
-                  subtitleRows.map((row) => row.text),
-                  getNowLang(),
-                )
-              case TranslateService.Bing:
-                return bingTranslate(
-                  subtitleRows.map((row) => row.text),
-                  getNowLang(),
-                )
-              // case TranslateService.AI: {
-              //   // TODO
-              //   return []
-              // }
-              default: {
-                return []
-              }
-            }
-          })
+          const [err, translatedTexts] = await tryCatch(() =>
+            translateServiceFn(subtitleRows.map((row) => row.text)),
+          )
           toast.dismiss(loadingId)
           if (!err) {
-            switch (this.translateMode) {
-              case 'single':
-                subtitleData = {
-                  rows: subtitleRows.map((d, i) => {
-                    return {
-                      ...d,
-                      translatedText: translatedTexts[i],
-                    }
-                  }),
+            subtitleData = {
+              rows: subtitleRows.map((d, i) => {
+                return {
+                  ...d,
+                  translatedText: translatedTexts[i],
                 }
-                return
-              case 'double':
-                subtitleData = {
-                  rows: subtitleRows.map((d, i) => {
-                    return {
-                      ...d,
-                      translatedText: translatedTexts[i],
-                    }
-                  }),
-                }
-                return
+              }),
             }
           } else {
             toast.error(t('error.translateFail'))
             this.emit('error', {
               type: 'translate',
-              text: '',
+              text: t('error.translateFail'),
             })
           }
         }
 
-        subtitleData = { rows: subtitleRows }
+        if (subtitleData) {
+          this.rows = [...subtitleData.rows]
+          this.setSubtitleDataCache(nowSubtitleItem, subtitleData)
+        }
+        break
       }
-    })()
-
-    if (subtitleData) {
-      this.rows = [...subtitleData.rows]
-
-      this.subtitleCache.set(
-        `${subtitleItem.label}-${translateMode}`,
-        subtitleData,
-      )
     }
 
     this.listenVideoEvents()

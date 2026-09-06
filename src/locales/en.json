@@ -103,6 +103,7 @@
     "subtitleFontWeight": "Font weight",
     "subtitleFontOpacity": "Font opacity",
     "subtitleFontFamily": "Font",
+    "subtitleOriginTextFontSizeScaleInDoubleMode": "Original font size (bilingual subtitle)",
     "subtitleAutoSizeDesc": "Same as danmaku's [Dynamic font size]",
     "floatButton": "Float button",
     "floatButtonPos": "Position",
@@ -207,7 +208,8 @@
   },
   "vp": {
     "speed": "Speed >>",
-    "addNewSubtitle": "Add new subtitle",
+    "addNewSubtitle": "Load subtitle from file",
+    "captureWebSubtitle": "Capture web subtitle",
     "subtitleSupport": "Support .srt .ass",
     "playList": "Play list",
     "recommendedList": "Recommended list",
@@ -229,6 +231,16 @@
     "switchHtmlDanmaku": "Switch to HTML observe",
     "subtitleLoad": "Subtitle load error, please try reopen player or login website",
     "translateFail": "Translate fail"
+  },
+  "subtitleDomQueryDialog": {
+    "mode": {
+      "auto": "Auto detect",
+      "userInput": "Manual input"
+    },
+    "tips": {
+      "auto": "Turn on subtitles in the original page player so the program can try to capture the subtitle element automatically",
+      "userInput": "Click the subtitle element on the original page, and the program will generate a capture selector"
+    }
   },
   "subtitleTranslate": {
     "single": "Single",

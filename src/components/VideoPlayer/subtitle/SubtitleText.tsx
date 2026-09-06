@@ -30,11 +30,6 @@ const SubtitleText: FC<Props> = (props) => {
 
   // window.subtitleManager = subtitleManager
   useOnce(() => {
-    const enterActiveRows = subtitleManager.activeRows
-    const activeRows: Record<string, SubtitleRow> = {}
-    enterActiveRows.forEach((row) => (activeRows[row.id] = row))
-    setActiveRows(activeRows)
-
     const unListenEnter = subtitleManager.on2('row-enter', (row) => {
       // console.log('row-enter', row)
       // activeRowsManager.add(row)

@@ -1,4 +1,9 @@
-import { PlusSquareOutlined, TranslationOutlined } from '@ant-design/icons'
+import {
+  FileOutlined,
+  PlusSquareOutlined,
+  SettingOutlined,
+  TranslationOutlined,
+} from '@ant-design/icons'
 import Dropdown from '@root/components/Dropdown'
 import FileDropper from '@root/components/FileDropper'
 import Iconfont from '@root/components/Iconfont'
@@ -6,14 +11,18 @@ import Tabs from '@root/components/Tabs'
 import ActionButton from '@root/components/VideoPlayerV2/bottomPanel/ActionButton'
 import vpContext from '@root/components/VideoPlayerV2/context'
 import { PlayerEvent } from '@root/core/event'
-import type SubtitleManager from '@root/core/SubtitleManager'
-import { TranslateMode, TranslateService } from '@root/core/SubtitleManager'
+import { TranslateService } from '@root/core/SubtitleManager'
 import { useOnce } from '@root/hook'
+import { GET_WEB_QUERY_SUBTITLE_CONFIG } from '@root/shared/storeKey'
 import { t } from '@root/utils/i18n'
+import {
+  getBrowserSyncStorage,
+  setBrowserSyncStorage,
+} from '@root/utils/storage'
 import { useMemoizedFn } from 'ahooks'
 import classNames from 'classnames'
 import { runInAction } from 'mobx'
-import { observer, useObserver } from 'mobx-react'
+import { observer } from 'mobx-react'
 import { type FC, memo, useContext, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useSubtitleDomQueryDialog } from './SubtitleDomQueryDialog'
@@ -24,6 +33,21 @@ type MenuTab = 'subtitle' | 'translate'
 type Props = {}
 const SubtitleSelectionInner: FC<Props> = observer((props) => {
   const { eventBus, videoPlayerRef, subtitleManager } = useContext(vpContext)
+
+  useEffect(() => {
+    const unListenInit = subtitleManager.on2('initd', async () => {
+      const config = await getBrowserSyncStorage(
+        GET_WEB_QUERY_SUBTITLE_CONFIG(),
+      )
+      if (!config) return
+      subtitleManager.addWebQuerySubtitle({
+        selector: config.selector,
+      })
+    })
+    return () => {
+      unListenInit()
+    }
+  }, [subtitleManager])
 
   const handleChangeVisible = useMemoizedFn(() => {
     runInAction(() => {
@@ -65,16 +89,16 @@ const SubtitleSelectionInner: FC<Props> = observer((props) => {
 
 const Menu: FC = observer(() => {
   return (
-    <div className="w-[150px]">
+    <div className="w-[200px]">
       <Tabs
-        className=" bg-[#000] rounded-[4px] p-[4px] text-[14px] text-white max-h-[calc(100vh-var(--area-height)-10px)] custom-scrollbar overflow-auto"
+        className=" bg-[#000] rounded-[4px] p-[4px] text-[14px] text-white max-h-[calc(100vh-var(--area-height)-10px)] custom-scrollbar overflow-auto max-w-[200px]"
         tabs={[
           {
             label: (
               <button
                 className={classNames(
                   'flex-1 h-[24px] rounded-[4px] f-center cursor-pointer transition-colors',
-                  '[&.active]:bg-gray-800 [&.active]:text-[var(--color-main)]',
+                  '[&.active]:bg-gray-800 [&.active]:text-main',
                   '[&:not(.active)]:hover:bg-gray-800 [&:not(.active)]:bg-transparent',
                 )}
               >
@@ -90,7 +114,7 @@ const Menu: FC = observer(() => {
                 type="button"
                 className={classNames(
                   'flex-1 h-[24px] rounded-[4px] f-center cursor-pointer transition-colors',
-                  '[&.active]:bg-gray-800 [&.active]:text-[var(--color-main)]',
+                  '[&.active]:bg-gray-800 [&.active]:text-main',
                   '[&:not(.active)]:hover:bg-gray-800 [&:not(.active)]:bg-transparent',
                 )}
               >
@@ -124,29 +148,36 @@ const MenuChild_Subtitle: FC = observer(() => {
     <>
       {createPortal(root, videoPlayerRef.current!)}
       {[
-        {
-          key: 'add-from-web-stt',
-          label: (
-            <div className="relative w-full h-full f-center cursor-pointer gap-1">
-              web STT字幕
-            </div>
-          ),
-          onClick: async () => {
-            setSttTab(true)
-          },
-          isActive: false,
-        },
+        // {
+        //   key: 'add-from-web-stt',
+        //   label: (
+        //     <div className="relative w-full h-full f-center cursor-pointer gap-1">
+        //       web STT字幕
+        //     </div>
+        //   ),
+        //   onClick: async () => {
+        //     setSttTab(true)
+        //   },
+        //   isActive: false,
+        // },
         {
           key: 'add-from-dom-query',
           label: (
             <div className="relative w-full h-full f-center cursor-pointer gap-1">
               <Iconfont type="lasso_add" size={14} />
-              捕获网页字幕
+              {t('vp.captureWebSubtitle')}
             </div>
           ),
           onClick: async () => {
-            const value = await domQueryDialog.openModal()
-            console.log('val', value)
+            const selector = await domQueryDialog.openModal()
+            if (!selector) return
+            const subtitleItem = await subtitleManager.addWebQuerySubtitle({
+              selector,
+            })
+            subtitleManager.useSubtitle(subtitleItem)
+            setBrowserSyncStorage(GET_WEB_QUERY_SUBTITLE_CONFIG(), {
+              selector,
+            })
           },
           isActive: false,
         },
@@ -176,8 +207,8 @@ const MenuChild_Subtitle: FC = observer(() => {
         <div
           key={i}
           className={classNames(
-            'h-[24px] px-[4px] rounded-[4px] text-ellipsis text-center cursor-pointer hover:bg-gray-800 w-full transition-colors whitespace-nowrap overflow-hidden leading-[24px]',
-            v.isActive && 'text-[var(--color-main)]',
+            'h-[24px] px-[4px] rounded-[4px] text-ellipsis text-center cursor-pointer hover:bg-gray-800 w-full transition-colors whitespace-nowrap overflow-hidden leading-[24px] text-xs',
+            v.isActive && 'text-main',
             i !== 0 && 'mt-1',
           )}
           onClick={v.onClick}
@@ -188,31 +219,37 @@ const MenuChild_Subtitle: FC = observer(() => {
       {!!subtitleManager.subtitleItems.length && (
         <div className="h-[1px] bg-gray-800 my-1"></div>
       )}
-      {[
-        ...subtitleManager.subtitleItems.map((subtitleItem, i) => {
-          return {
-            key: i,
-            label: subtitleItem.label,
-            onClick: () => {
-              subtitleManager.useSubtitle(subtitleItem)
-              subtitleManager.showSubtitle = true
-            },
-            isActive: activeLabel == subtitleItem.label,
-          }
-        }),
-      ].map((v, i) => (
-        <div
-          key={i}
-          className={classNames(
-            'h-[24px] px-[4px] rounded-[4px] text-ellipsis text-center cursor-pointer hover:bg-gray-800 w-full transition-colors whitespace-nowrap overflow-hidden leading-[24px]',
-            v.isActive && 'text-[var(--color-main)]',
-            i !== 0 && 'mt-1',
-          )}
-          onClick={v.onClick}
-        >
-          {v.label}
-        </div>
-      ))}
+      {subtitleManager.subtitleItems.map((v, i) => {
+        let isActive = activeLabel == v.label
+        return (
+          <div
+            key={i}
+            className={classNames(
+              'h-[24px] px-[4px] rounded-[4px] text-ellipsis text-center cursor-pointer  w-full transition-colors whitespace-nowrap overflow-hidden leading-[24px] f-i-center gap-1 relative',
+              isActive && 'text-main',
+              i !== 0 && 'mt-1',
+            )}
+          >
+            {v.from === 'file' && <FileOutlined />}
+            {v.from === 'webQuery' && <Iconfont type="lasso" />}
+            <p
+              className="flex-1 text-ellipsis overflow-hidden px-1 whitespace-nowrap hover:bg-gray-800"
+              onClick={() => {
+                subtitleManager.useSubtitle(v)
+                subtitleManager.showSubtitle = true
+              }}
+              title={v.label}
+            >
+              {v.label}
+            </p>
+            {v.from === 'webQuery' && (
+              <div className="cursor-pointer h-full f-center px-1 border-l border-gray-500 hover:bg-gray-800">
+                <SettingOutlined />
+              </div>
+            )}
+          </div>
+        )
+      })}
     </>
   )
 })

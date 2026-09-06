@@ -82,7 +82,7 @@ export default abstract class SubtitleDomCaptureManager extends SubtitleManager 
               return {
                 label: text,
                 value: text,
-                from: 'webQuery',
+                from: 'api',
               }
             }),
           )
