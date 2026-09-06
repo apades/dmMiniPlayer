@@ -1,8 +1,30 @@
 import { dq } from '@root/utils'
 import { hasParent } from '@root/utils/dom'
 
-const isSubtitleFeatures = ['[class*="subtitle"]', '[id*="subtitle"]']
-const isSubtitleBtnFeatures = ['[class*="btn"]', '[id*="btn"]']
+const feat_maxSubtitleLine = 4
+const feat_maxBtnCount = 4
+const feat_maxInputCount = 4
+
+const attr = ['class', 'id']
+const isSubtitleFeatures = ['subtitle', 'caption']
+  .map((name) => attr.map((attr) => `[${attr}*="${name}"]`))
+  .flat()
+
+const isSubtitleBtnFeatures = ['btn', 'button']
+  .map((name) => attr.map((attr) => `[${attr}*="${name}"]`))
+  .flat()
+
+function checkingTaskQueue(
+  tasks: (() => boolean)[],
+  maxCount: number,
+): boolean {
+  let count = 0
+  for (const task of tasks) {
+    if (task()) count++
+    if (count >= maxCount) return false
+  }
+  return true
+}
 
 export function getSubtitleFromAutoDomQuery() {
   const subtitleDoms = isSubtitleFeatures
@@ -13,6 +35,18 @@ export function getSubtitleFromAutoDomQuery() {
 
   for (const subtitleDom of subtitleDoms) {
     if (!subtitleDom.clientHeight || !subtitleDom.clientWidth) continue
+
+    // checking if the subtitle container is the video container
+    const texts = getSubtitleTextsFromDom(subtitleDom)
+    const isValidSubtitleDom = checkingTaskQueue(
+      [
+        () => texts.length > feat_maxSubtitleLine,
+        () => dq('button', subtitleDom).length > feat_maxBtnCount,
+        () => dq('input', subtitleDom).length > feat_maxInputCount,
+      ],
+      2,
+    )
+    if (!isValidSubtitleDom) continue
 
     if (validSubtitleDoms.some((parent) => hasParent(subtitleDom, parent)))
       continue
