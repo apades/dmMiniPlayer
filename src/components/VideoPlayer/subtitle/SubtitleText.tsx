@@ -42,6 +42,12 @@ const SubtitleText: FC<Props> = (props) => {
         return { ...activeRows }
       })
     })
+    const unListenUpdate = subtitleManager.on2('row-update', (row) => {
+      setActiveRows((activeRows) => {
+        if (!activeRows[row.id]) return activeRows
+        return { ...activeRows, [row.id]: { ...row } }
+      })
+    })
     const unListenReset = subtitleManager.on2('reset', () => {
       setActiveRows({})
     })
@@ -49,6 +55,7 @@ const SubtitleText: FC<Props> = (props) => {
     return () => {
       unListenEnter()
       unListenLeave()
+      unListenUpdate()
       unListenReset()
     }
   })
