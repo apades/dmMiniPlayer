@@ -4,7 +4,12 @@ import fs from 'fs-extra'
 import esbuildMetaUrl from '@chialab/esbuild-plugin-meta-url'
 import { manifest } from '../src/manifest'
 import packageJson from '../package.json'
-import { escapeDefineString, getChangeLog, getDefinesConfig, pr } from './utils.mjs'
+import {
+  escapeDefineString,
+  getChangeLog,
+  getDefinesConfig,
+  pr,
+} from './utils.mjs'
 import { inlineImport } from './plugin/inlineImport'
 import { isDev, isTest } from './shared'
 

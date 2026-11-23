@@ -213,14 +213,6 @@ export function splitArray<T>(arr: T[], count: number): T[][] {
   return result
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
-export function isPromiseFunction(fn: Function): boolean {
-  return (
-    (fn as any).__proto__.constructor ==
-    'function AsyncFunction() { [native code] }'
-  )
-}
-
 export async function wait(time = 0) {
   return new Promise<void>((res) => setTimeout(res, time))
 }
@@ -228,7 +220,6 @@ export async function wait(time = 0) {
 export type noop = (this: any, ...args: any[]) => any
 
 export function onceCall<T extends noop>(fn: T): T {
-  if (isPromiseFunction(fn)) return oncePromise(fn)
   let rs: any
   let lastArgs: any
   let hasCall = false
@@ -237,35 +228,25 @@ export function onceCall<T extends noop>(fn: T): T {
   return ((...args: any[]) => {
     if (!hasCall || !isEqual(args, lastArgs) || err) {
       hasCall = true
-      ;[err, rs] = tryCatch(() => (fn as (...args: any[]) => {})(...args))
+      const tried = tryCatch(() => (fn as (...args: any[]) => any)(...args))
+      // A promise-returning function is not always an AsyncFunction.
+      // Destructuring tryCatch's Promise throws "tryCatch(...) is not iterable".
+      if (tried instanceof Promise) {
+        err = null
+        rs = tried.then(([error, data]) => {
+          if (error != null) {
+            err = error
+            throw error
+          }
+          err = null
+          return data
+        })
+      } else {
+        ;[err, rs] = tried
+      }
     }
     lastArgs = args
     return rs as ReturnType<typeof fn>
-  }) as T
-}
-
-/**包住async函数，让它只会运行一次，之后再调用函数返回的还是第一次运行结果，不会再调用函数 */
-export function oncePromise<T extends noop>(fn: T): T {
-  let promise: Promise<any>
-  let lastArgs: any
-  let isErr = false
-
-  return ((...args: any[]) => {
-    if (!promise || !isEqual(args, lastArgs) || isErr) {
-      promise = new Promise((res, rej) => {
-        fn(...args)
-          .then((e: any) => {
-            res(e)
-            isErr = false
-          })
-          .catch((e: any) => {
-            rej(e)
-            isErr = true
-          })
-      })
-    }
-    lastArgs = args
-    return promise
   }) as T
 }
 
