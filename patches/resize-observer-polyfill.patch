@@ -1,0 +1,13 @@
+diff --git a/dist/ResizeObserver.es.js b/dist/ResizeObserver.es.js
+index ad7365edfe036f21e33140cbe0c32508c74c366e..ead5363cec78806ba7c0104737f096c952a1844a 100644
+--- a/dist/ResizeObserver.es.js
++++ b/dist/ResizeObserver.es.js	
+@@ -121,7 +121,7 @@ var global$1 = (function () {
+         return window;
+     }
+     // eslint-disable-next-line no-new-func
+-    return Function('return this')();
++    return globalThis;
+ })();
+ 
+ /**

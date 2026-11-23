@@ -11,3 +11,5 @@ overrides:
 patchedDependencies:
   '@apad/setting-panel': patches/@apad__setting-panel.patch
   '@rc-component/util': patches/@rc-component__util.patch
+  lodash-es: patches/lodash-es.patch
+  resize-observer-polyfill: patches/resize-observer-polyfill.patch

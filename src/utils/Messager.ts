@@ -1,14 +1,16 @@
 export function createMessager<
   TProtocolMap = Record<string, ProtocolWithReturn<any, any>>,
 >(props: { sendType: string; listenType: string }) {
-  window.addEventListener(props.listenType, (e: any) => {
-    const data = e.detail
-    if (!data) {
-      console.warn('no detail data', props.listenType, e)
-      return
-    }
-    // console.log('res', data)
-    eventTarget.dispatchEvent(new CustomEvent(data.type, { detail: data.data }))
+  // postMessage structured-clones across Firefox compartments. CustomEvent detail does not.
+  const post = (type: string, data: unknown) => {
+    window.postMessage({ channel: props.sendType, type, data }, '*')
+  }
+
+  window.addEventListener('message', (e: MessageEvent) => {
+    // if (e.source !== window) return
+    const msg = e.data
+    if (!msg || msg.channel !== props.listenType) return
+    eventTarget.dispatchEvent(new CustomEvent(msg.type, { detail: msg.data }))
   })
 
   const eventTarget = new EventTarget()
@@ -27,10 +29,7 @@ export function createMessager<
       let res = await cb(e.detail)
 
       if (noCallback) return
-      const event = new CustomEvent(props.sendType, {
-        detail: { type, data: res },
-      })
-      window.dispatchEvent(event)
+      post(type as string, res)
     }
     cbMap.set(cb, reCb)
     eventTarget.addEventListener(type as any, reCb)
@@ -67,8 +66,7 @@ export function createMessager<
     type: TType,
     data?: GetDataType<TProtocolMap[TType]>,
   ): Promise<GetReturnType<TProtocolMap[TType]>> {
-    const event = new CustomEvent(props.sendType, { detail: { type, data } })
-    window.dispatchEvent(event)
+    post(type as string, data)
 
     return onMessageOnce(type, true)
   }

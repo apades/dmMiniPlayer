@@ -22,6 +22,7 @@ export default class HtmlDanmakuManager extends DanmakuEngine {
   // html弹幕通过监听每个弹幕后面的span的进入页面来触发onDanmakuOutTunnel
   observerMap = new Map<HTMLSpanElement, Danmaku>()
   observer = new IntersectionObserver((entries) => {
+    console.log('entries', entries)
     entries.forEach((entry) => {
       if (!entry.isIntersecting) return
       const target = entry.target as HTMLSpanElement

@@ -1,6 +1,13 @@
 import { LATEST_SAVE_VERSION } from '@root/shared/storeKey'
+import isFirefox from '@root/shared/isFirefox'
 import Browser from 'webextension-polyfill'
 // const Browser = chrome
+
+// Firefox has no usable storage.sync. The test polyfill only implements local.
+const syncArea =
+  isFirefox && process.env.NODE_ENV === 'test'
+    ? Browser.storage.local
+    : Browser.storage.sync
 
 Browser.storage.local.onChanged.addListener((changes: any) => {
   console.log('onChanged', localCallbacksMap, changes)
@@ -44,12 +51,11 @@ export function getBrowserLocalStorage<
     .then(
       ({ [key as any]: val }) =>
         val as
-          | (T extends string & { __key: any } ? T['__key'] : any)
-          | undefined,
+          (T extends string & { __key: any } ? T['__key'] : any) | undefined,
     )
 }
 
-Browser.storage.sync.onChanged.addListener((changes: any) => {
+syncArea.onChanged.addListener((changes: any) => {
   Object.keys(changes).forEach((key) => {
     syncCallbacksMap[key]?.forEach?.((cb) => cb(changes[key].newValue))
   })
@@ -67,7 +73,7 @@ export function useBrowserSyncStorage<
     syncCallbacksMap[key] = []
   }
   syncCallbacksMap[key].push(callback)
-  Browser.storage.sync.get(key).then(({ [key as any]: val }) => {
+  syncArea.get(key).then(({ [key as any]: val }) => {
     callback(val)
   })
   return () => {
@@ -78,18 +84,17 @@ export function useBrowserSyncStorage<
 export function setBrowserSyncStorage<
   T extends (string & { __key: any }) | string,
 >(key: T, value: T extends string & { __key: any } ? T['__key'] : any) {
-  return Browser.storage.sync.set({ [key]: value })
+  return syncArea.set({ [key]: value })
 }
 
 export function getBrowserSyncStorage<
   T extends (string & { __key: any }) | string,
 >(key: T) {
-  return Browser.storage.sync
+  return syncArea
     .get(key)
     .then(
       ({ [key as any]: val }) =>
         val as
-          | (T extends string & { __key: any } ? T['__key'] : any)
-          | undefined,
+          (T extends string & { __key: any } ? T['__key'] : any) | undefined,
     )
 }

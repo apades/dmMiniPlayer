@@ -23,22 +23,26 @@ if (isDev) {
 const setAttr = (key: string, value: string) => {
   document.documentElement.setAttribute(key, value)
 }
-getBrowserSyncStorage(DM_MINI_PLAYER_CONFIG).then((config) => {
-  // 注入网站的pip设置
-  if (config?.injectPIPFn === false) {
-    setAttr(ATTR_DISABLE_INJECT_PIP, 'true')
-  }
-
-  // 网站禁用功能
-  const isDisable = (config?.disable_sites ?? []).find((site) => {
-    const isRegex = site.startsWith('/') && site.endsWith('/')
-    if (isRegex)
-      return new RegExp(site.match(/^\/(.*)\/$/)?.[1] ?? '').test(location.href)
-    return location.href.includes(site)
-  })
-  if (isDisable) {
-    setAttr(ATTR_DISABLE, 'true')
-  }
-
+setTimeout(() => {
   setAttr(ATTR_LOADED, 'true')
-})
+}, 10)
+
+// getBrowserSyncStorage(DM_MINI_PLAYER_CONFIG).then((config) => {
+//   // 注入网站的pip设置
+//   if (config?.injectPIPFn === false) {
+//     setAttr(ATTR_DISABLE_INJECT_PIP, 'true')
+//   }
+
+//   // 网站禁用功能
+//   const isDisable = (config?.disable_sites ?? []).find((site) => {
+//     const isRegex = site.startsWith('/') && site.endsWith('/')
+//     if (isRegex)
+//       return new RegExp(site.match(/^\/(.*)\/$/)?.[1] ?? '').test(location.href)
+//     return location.href.includes(site)
+//   })
+//   if (isDisable) {
+//     setAttr(ATTR_DISABLE, 'true')
+//   }
+
+//   setAttr(ATTR_LOADED, 'true')
+// })

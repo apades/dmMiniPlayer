@@ -34,9 +34,10 @@ export const manifest: chrome.runtime.ManifestV3 = {
     // 'tabCapture',
   ],
   background: {
+    scripts: ['background.js'],
     service_worker: 'background.js',
     type: 'module',
-  },
+  } as any,
   content_scripts: [
     {
       js: ['entry-init-ext-config.js'],
