@@ -37,7 +37,7 @@ async function main() {
   archive.directory(codeBuildOutDir, false)
   await archive.finalize()
   if (!isSizeTest) {
-    await spawn('rm', [pr(zipOutDir, getSizeTestName('*')), '-f'])
+    await spawn('rm', [`"${pr(zipOutDir, getSizeTestName('*'))}"`, '-f'])
   }
 }
 
