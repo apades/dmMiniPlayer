@@ -11,6 +11,7 @@ alwaysApply: true
 - 做完事后不要输出又臭又长的总结、概括要简明扼要，一两句即可。
 - 本项目所有的代码注释用英文
 - 对项目内所引用的其他开源项目、若不熟悉时可以采用 Context7 MCP 来搜索文档
+- 提交时如果这些改动不是你写的，不要在说明里写协助、Co-authored-by 或任何表示你参与了的字样。这里的 `git commit` 会被自动改成带 `Co-authored-by: Cursor`，所以这种提交不要用 `git commit`。用 `git -c alias.ct=commit-tree ct <tree> -p <parent> -F <msgfile>` 生成提交，再 `git update-ref HEAD <newsha>`，作者信息保持原提交者。
 
 # 代码风格指南
 
