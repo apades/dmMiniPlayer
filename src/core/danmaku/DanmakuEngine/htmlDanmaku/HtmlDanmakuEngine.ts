@@ -21,8 +21,7 @@ export default class HtmlDanmakuManager extends DanmakuEngine {
 
   // html弹幕通过监听每个弹幕后面的span的进入页面来触发onDanmakuOutTunnel
   observerMap = new Map<HTMLSpanElement, Danmaku>()
-  observer = new IntersectionObserver((entries) => {
-    console.log('entries', entries)
+  private onObserverEntries = (entries: IntersectionObserverEntry[]) => {
     entries.forEach((entry) => {
       if (!entry.isIntersecting) return
       const target = entry.target as HTMLSpanElement
@@ -36,7 +35,19 @@ export default class HtmlDanmakuManager extends DanmakuEngine {
         console.error('发现不存在observerMap但在监听的danmaku', target)
       }
     })
-  })
+  }
+  observer = new IntersectionObserver(this.onObserverEntries)
+  /** Firefox docPIP ignores an observer created in the opener window. */
+  bindObserver(view: Window) {
+    const next = new view.IntersectionObserver(this.onObserverEntries)
+    this.observer.disconnect()
+    this.observer = next
+    for (const el of this.observerMap.keys()) next.observe(el)
+    console.assert(
+      next.constructor === view.IntersectionObserver,
+      'IntersectionObserver was not created in the target window',
+    )
+  }
   observeMovingDanmakuOutTunnel(danmaku: Danmaku) {
     if (danmaku.tunnel == -1) return
     // 只监听会动的弹幕，其他不需要

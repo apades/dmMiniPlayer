@@ -10,6 +10,7 @@ import {
 import { sendMessage } from 'webext-bridge/content-script'
 import { MovePIPAfterOpenType, Position } from '@root/types/config'
 import { autorun } from 'mobx'
+import { HtmlDanmakuEngine } from '../danmaku/DanmakuEngine'
 import { HtmlVideoPlayer } from '../VideoPlayer/HtmlVideoPlayer'
 import { PlayerEvent } from '../event'
 import { WebProvider } from '.'
@@ -239,6 +240,13 @@ export default class DocPIPWebProvider extends WebProvider {
     })
 
     pipWindow.document.body.appendChild(playerEl)
+
+    if (
+      navigator.userAgent.includes('Firefox') &&
+      this.danmakuEngine instanceof HtmlDanmakuEngine
+    ) {
+      this.danmakuEngine.bindObserver(pipWindow)
+    }
 
     // docPIP有自带的样式，需要覆盖掉
     const docPIPRootStyle = createElement('style', {
