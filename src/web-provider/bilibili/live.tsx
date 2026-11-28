@@ -4,7 +4,7 @@ import BilibiliLiveBarrageClient from '@root/danmaku/bilibili/liveBarrageClient'
 import onRouteChange from '@root/inject/csUtils/onRouteChange'
 import configStore, { saveConfig, updateConfig } from '@root/store/config'
 import { BiliDanmakuMode } from '@root/store/config/specialWebsites'
-import { dq1, dq1Adv } from '@root/utils'
+import { dq1, dq1Adv, wait } from '@root/utils'
 import { autorun } from 'mobx'
 import {
   toastBiliDanmakuLoadError,
@@ -19,6 +19,45 @@ export default class BilibiliLiveProvider extends HtmlDanmakuProvider {
   override onInit(): void {
     this.originDanmakuMode = configStore.biliLiveDanmakuMode
     this.danmakuSender = new DanmakuSender()
+
+    this.danmakuSender.send = async function () {
+      // copy from https://github.com/WhiteTeal55/Bilibili-Evolved/blob/6656a1dda51716469b2c57ca33491ed08cf38413/registry/lib/components/live/live-danmaku-helper/sender.ts
+
+      const setNativeValue = (text: string) => {
+        const input = this.webTextInput
+        input.focus()
+        input.dispatchEvent(new Event('focus', { bubbles: true }))
+        if (
+          input instanceof HTMLTextAreaElement ||
+          input instanceof HTMLInputElement
+        ) {
+          const proto = (
+            input instanceof HTMLTextAreaElement
+              ? HTMLTextAreaElement
+              : HTMLInputElement
+          ).prototype
+          const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set
+          if (setter) {
+            setter.call(input, text)
+          } else {
+            input.value = text
+          }
+        }
+        input.dispatchEvent(
+          new InputEvent('input', {
+            bubbles: true,
+            inputType: 'insertText',
+            data: text,
+          }),
+        )
+        input.dispatchEvent(new Event('change', { bubbles: true }))
+      }
+
+      setNativeValue(this.textInput.value)
+      await wait(100)
+      this.webSendButton.click()
+    }
+
     this.danmakuSender.setData(this.getDanmakuSenderConfig())
   }
 
@@ -123,12 +162,24 @@ export default class BilibiliLiveProvider extends HtmlDanmakuProvider {
 
   override getDanmakuSenderConfig() {
     return {
-      webSendButton:
-        dq1Adv<HTMLElement>('.right-actions button') ||
-        dq1Adv<HTMLElement>('#chat-control-panel-vm .send-btn'),
-      webTextInput:
-        dq1Adv<HTMLInputElement>('.chat-input-new textarea') ||
-        dq1Adv<HTMLInputElement>('#chat-control-panel-vm textarea'),
+      webSendButton: [
+        // 最新的
+        '.chat-input-ctnr .send-btn-wrapper',
+        '.control-panel-ctnr .chat-input-ctnr ~ .bottom-actions .bl-button--primary',
+        '.control-panel-ctnr-new .right-actions .right-action-btn',
+        '.bottom-actions .bl-button--primary',
+        '.chat-input-ctnr ~ .bottom-actions button',
+        '.control-panel-ctnr button[class*="send"]',
+        '.chat-input-ctnr button',
+      ],
+      webTextInput: [
+        '.control-panel-ctnr .chat-input-ctnr .chat-input',
+        '.control-panel-ctnr-new .chat-input-ctnr-new .textarea-panel',
+        '.chat-input-ctnr .chat-input',
+        '.chat-input',
+        '[class*="chat-input"] textarea',
+        '[class*="chat-input"] input',
+      ],
     }
   }
 

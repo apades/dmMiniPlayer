@@ -1,13 +1,20 @@
-import { addEventListener, wait } from '@root/utils'
+import { addEventListener, isArray, wait } from '@root/utils'
 import { isUndefined } from 'lodash-es'
 
-function getDom<T extends HTMLElement>(el: T | string) {
+function getDom<T extends HTMLElement>(el: T | string | string[]) {
+  if (isArray(el)) {
+    for (const e of el) {
+      const dom = document.querySelector(e) as T
+      if (dom) return dom
+    }
+    return undefined as any as T
+  }
   return typeof el == 'string' ? (document.querySelector(el) as T) : el
 }
 export type Props = {
-  textInput: HTMLTextAreaElement | HTMLInputElement | string
-  webTextInput: HTMLTextAreaElement | HTMLInputElement | string
-  webSendButton: HTMLElement | string
+  textInput: HTMLTextAreaElement | HTMLInputElement | string | string[]
+  webTextInput: HTMLTextAreaElement | HTMLInputElement | string | string[]
+  webSendButton: HTMLElement | string | string[]
 }
 
 /**
