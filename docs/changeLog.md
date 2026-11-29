@@ -1,3 +1,8 @@
+## v0.6.66
+Fixes:
+1. Fixed an issue where YouTube video playback was abnormal for some users after enabling the extension
+2. Fixed an issue where danmaku could not be sent from picture-in-picture on Bilibili live, adapting to the new live chat input
+
 ## v0.6.65
 Features:
 1. Added Kick live danmaku support, including sending danmaku after login
