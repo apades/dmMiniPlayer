@@ -70,6 +70,7 @@ import SpeedIcon from './SpeedIcon'
 import Toast from './Toast'
 import VolumeIcon from './VolumeIcon'
 import ResizeButton from './bottomPanel/ResizeButton'
+import GlobalDropper from './GlobalDropper'
 
 export type VideoPlayerHandle = {
   setCurrentTime: (time: number, pause?: boolean) => void
@@ -566,46 +567,50 @@ const VideoPlayerV2Inner = observer(
           <VideoPlayerSide />
 
           {/* Lock sits left of the replacer close button so the two never overlap. */}
-          <div
-            className={classNames(
-              'absolute right-[20px] top-0 z-20 flex pointer-events-none transition-all',
-              isLocked ? 'gap-0' : 'gap-2 group-[&.active]:top-[20px]',
-              isLocked && 'group-[&.active-locked]:top-[20px]',
-            )}
-          >
-            {configStore.lockButton_show && (
-              <div
-                className={classNames(
-                  CORNER_ACTION_BTN_CLASS,
-                  isLocked &&
-                    'group-[&.active-locked]:!opacity-100 group-[&.active-locked]:!pointer-events-auto',
-                )}
-                title={isLocked ? t('vp.unlock') : t('vp.lock')}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  e.preventDefault()
-                  keyBinding.toggleLockedMode()
-                }}
-              >
-                {isLocked ? <LockOutlined /> : <UnlockOutlined />}
-              </div>
-            )}
-            {props.isReplacerMode && (
-              <div
-                className={classNames(
-                  CORNER_ACTION_BTN_CLASS,
-                  // Collapse while locked so the lock button can sit in the corner.
-                  isLocked &&
-                    '!w-0 !opacity-0 !pointer-events-none overflow-hidden',
-                )}
-                onClick={() => {
-                  props.videoPlayer.emit(PlayerEvent.close)
-                }}
-              >
-                <CloseOutlined />
-              </div>
-            )}
-          </div>
+          <GlobalDropper />
+
+          {props.isReplacerMode && (
+            <div
+              className={classNames(
+                'absolute right-[20px] top-0 z-20 flex pointer-events-none transition-all',
+                isLocked ? 'gap-0' : 'gap-2 group-[&.active]:top-[20px]',
+                isLocked && 'group-[&.active-locked]:top-[20px]',
+              )}
+            >
+              {configStore.lockButton_show && (
+                <div
+                  className={classNames(
+                    CORNER_ACTION_BTN_CLASS,
+                    isLocked &&
+                      'group-[&.active-locked]:!opacity-100 group-[&.active-locked]:!pointer-events-auto',
+                  )}
+                  title={isLocked ? t('vp.unlock') : t('vp.lock')}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    e.preventDefault()
+                    keyBinding.toggleLockedMode()
+                  }}
+                >
+                  {isLocked ? <LockOutlined /> : <UnlockOutlined />}
+                </div>
+              )}
+              {props.isReplacerMode && (
+                <div
+                  className={classNames(
+                    CORNER_ACTION_BTN_CLASS,
+                    // Collapse while locked so the lock button can sit in the corner.
+                    isLocked &&
+                      '!w-0 !opacity-0 !pointer-events-none overflow-hidden',
+                  )}
+                  onClick={() => {
+                    props.videoPlayer.emit(PlayerEvent.close)
+                  }}
+                >
+                  <CloseOutlined />
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     )
