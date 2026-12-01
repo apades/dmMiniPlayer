@@ -29,6 +29,8 @@ export const manifest: chrome.runtime.ManifestV3 = {
   host_permissions: ['<all_urls>'],
   permissions: [
     'storage',
+    'unlimitedStorage',
+    'offscreen',
     'contextMenus',
     'activeTab',
     // 'tabCapture',

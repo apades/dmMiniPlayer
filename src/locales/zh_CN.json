@@ -253,5 +253,19 @@
   },
   "hidden": "隐藏",
   "hover": "鼠标悬停",
-  "click": "点击"
+  "click": "点击",
+  "stt": {
+    "startDownload": "开始下载",
+    "stopDownload": "停止下载",
+    "pickFolder": "选择存储文件夹",
+    "pickedFolder": "已选择",
+    "needFolder": "请先选择存储文件夹",
+    "pickInWindow": "在弹出的窗口里点击按钮，选择用来保存模型的文件夹",
+    "noDirPicker": "当前环境不能选择文件夹",
+    "noDirPermission": "需要授权才能写入该文件夹",
+    "grantFolder": "授权访问文件夹",
+    "grantInWindow": "点击下方按钮，在浏览器弹出的提示中选择「每次访问时都允许」，否则关闭窗口后又会失去权限",
+    "interrupted": "下载已中断，可以重新开始",
+    "checking": "正在检查模型文件…"
+  }
 }

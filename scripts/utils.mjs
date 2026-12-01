@@ -6,6 +6,23 @@ import { getDefinesObject } from '@apad/env-tools/lib/bundler.js'
 export const __filename = url.fileURLToPath(import.meta.url)
 export const __dirname = url.fileURLToPath(new URL('.', import.meta.url))
 
+export function writeExtPage(outDir, pageName, scriptName) {
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${pageName}</title>
+</head>
+<body>
+  <div id="app"></div>
+  <script src="./${scriptName}" type="module"></script>
+</body>
+</html>
+`
+  fs.writeFileSync(path.join(outDir, pageName), html, 'utf-8')
+}
+
 export function spawn(...args) {
   const child = _spawn(...args, {
     env: process.env,

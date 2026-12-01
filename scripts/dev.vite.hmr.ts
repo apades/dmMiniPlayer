@@ -5,7 +5,7 @@ import { manifest } from '../src/manifest'
 
 import packageJson from '../package.json'
 import { DEV_PORT } from '../src/shared/constants'
-import { getChangeLog, pr } from './utils.mjs'
+import { getChangeLog, pr, writeExtPage } from './utils.mjs'
 
 export const outDir = pr('../dist')
 const version = packageJson.version
@@ -56,6 +56,8 @@ export default defineConfig({
             '<script src="./popup.js" type="module"></script>',
           )
         fs.writeFileSync(pr(outDir, './popup.html'), popupHtmlText, 'utf-8')
+        writeExtPage(outDir, 'stt-download.html', 'stt-download.js')
+        writeExtPage(outDir, 'stt-dir-picker.html', 'stt-dir-picker.js')
       },
     },
   ],

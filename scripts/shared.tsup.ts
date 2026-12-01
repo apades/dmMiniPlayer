@@ -9,6 +9,7 @@ import {
   getChangeLog,
   getDefinesConfig,
   pr,
+  writeExtPage,
 } from './utils.mjs'
 import { inlineImport } from './plugin/inlineImport'
 import { isDev, isTest } from './shared'
@@ -64,6 +65,8 @@ export const shareConfig = {
     clogInject: pr('../src/contents/clogInject.ts'),
     // popup的脚本
     popup: pr('../src/popup/index.tsx'),
+    'stt-download': pr('../src/offscreen/sttDownload.ts'),
+    'stt-dir-picker': pr('../src/stt-dir-picker/index.tsx'),
     css: pr('../src/style/index.ts'),
   },
   noExternal: [/(.*)/],
@@ -130,6 +133,8 @@ export const shareConfig = {
         '<script src="./popup.js" type="module"></script>',
       )
     fs.writeFileSync(pr(outDir, './popup.html'), popupHtmlText, 'utf-8')
+    writeExtPage(outDir, 'stt-download.html', 'stt-download.js')
+    writeExtPage(outDir, 'stt-dir-picker.html', 'stt-dir-picker.js')
   },
   define: {
     'process.env.NODE_ENV': process.env.NODE_ENV
