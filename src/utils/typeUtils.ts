@@ -1,21 +1,25 @@
 export type RequiredLiteralKeys<T> = keyof {
-  [K in keyof T as string extends K
-    ? never
-    : number extends K
+  [
+    K in keyof T as string extends K
       ? never
-      : object extends Pick<T, K>
+      : number extends K
         ? never
-        : K]: 0
+        : object extends Pick<T, K>
+          ? never
+          : K
+  ]: 0
 }
 
 export type OptionalLiteralKeys<T> = keyof {
-  [K in keyof T as string extends K
-    ? never
-    : number extends K
+  [
+    K in keyof T as string extends K
       ? never
-      : object extends Pick<T, K>
-        ? K
-        : never]: 0
+      : number extends K
+        ? never
+        : object extends Pick<T, K>
+          ? K
+          : never
+  ]: 0
 }
 
 export type IndexKeys<T> = string extends keyof T
