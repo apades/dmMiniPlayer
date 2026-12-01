@@ -70,6 +70,13 @@ export function filePercent(file: STTFileProgress) {
   return Math.min(100, Math.floor((file.received / file.total) * 100))
 }
 
+/** Local file counts as complete when its size is unknown remotely or matches. */
+export function isFileReady(stored: number, remoteSize: number) {
+  if (stored <= 0) return false
+  if (remoteSize <= 0) return true
+  return stored === remoteSize
+}
+
 export type STTModelFile = {
   repoId: string
   /** Path inside the repo */

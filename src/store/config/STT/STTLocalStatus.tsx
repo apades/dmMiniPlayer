@@ -4,6 +4,7 @@ import {
   STTLocalEngineSavePosition,
   STTUseType,
   type STTEngine,
+  type STTFileProgress,
   type STTModelJob,
 } from '@root/shared/STT'
 import { t } from '@root/utils/i18n'
@@ -16,6 +17,22 @@ import { sttErrorText } from './sttErrorText'
 const buttonStyle: CSSProperties = {
   padding: '4px 10px',
   cursor: 'pointer',
+}
+
+function fileGroups(files: STTFileProgress[]) {
+  const order: string[] = []
+  const byDir = new Map<string, STTFileProgress[]>()
+  for (const file of files) {
+    const slash = file.path.lastIndexOf('/')
+    const dir = slash === -1 ? '' : file.path.slice(0, slash)
+    const list = byDir.get(dir)
+    if (list) list.push(file)
+    else {
+      order.push(dir)
+      byDir.set(dir, [file])
+    }
+  }
+  return order.map((dir) => ({ dir, files: byDir.get(dir) ?? [] }))
 }
 
 const STTLocalStatus = observer(() => {
@@ -36,11 +53,16 @@ const STTLocalStatus = observer(() => {
   const phase = model.snapshot?.phase
   const files = model.snapshot?.files ?? []
   const running = phase === 'running'
-  const showStart = !running && phase !== 'done'
+  const ready = phase === 'done'
   const failure =
     phase === 'error' || phase === 'aborted' ? model.snapshot?.error : ''
   const needGrant = isFolder && failure === 'NO_DIR_PERMISSION'
-  console.log('status', failure, needFolder, model)
+  const showStart =
+    !ready && !running && !model.checking && !needFolder && !needGrant
+  const storedFiles = files.filter(
+    (file) => file.status === 'done' || file.received > 0,
+  )
+  const showFiles = running || (!ready && storedFiles.length > 0)
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -71,15 +93,13 @@ const STTLocalStatus = observer(() => {
           {t('stt.grantFolder')}
         </button>
       ) : null}
-      {model.checking && !model.snapshot ? (
-        <div>{t('stt.checking')}</div>
-      ) : null}
+      {model.checking && !ready ? <div>{t('stt.checking')}</div> : null}
+      {ready ? <div>{t('stt.downloaded')}</div> : null}
 
-      {showStart && !needFolder && !needGrant ? (
+      {showStart ? (
         <button
           type="button"
           style={buttonStyle}
-          disabled={model.checking || needFolder}
           onClick={() => void model.start()}
         >
           {t('stt.startDownload')}
@@ -96,19 +116,33 @@ const STTLocalStatus = observer(() => {
         </button>
       ) : null}
 
-      {files.length > 0 ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {files.map((file) => {
-            const percent = filePercent(file)
-            return (
-              <div key={file.path}>
-                <div style={{ wordBreak: 'break-all' }}>{file.path}</div>
-                <div style={{ marginTop: 4 }}>{percent}%</div>
+      {showFiles
+        ? fileGroups(files).map((group) => (
+            <div key={group.dir || 'root'}>
+              {group.dir ? <div>{group.dir}</div> : null}
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8,
+                  paddingLeft: group.dir ? 12 : 0,
+                }}
+              >
+                {group.files.map((file) => {
+                  const slash = file.path.lastIndexOf('/')
+                  const name =
+                    slash === -1 ? file.path : file.path.slice(slash + 1)
+                  return (
+                    <div key={file.path}>
+                      <div style={{ wordBreak: 'break-all' }}>{name}</div>
+                      <div style={{ marginTop: 4 }}>{filePercent(file)}%</div>
+                    </div>
+                  )
+                })}
               </div>
-            )
-          })}
-        </div>
-      ) : null}
+            </div>
+          ))
+        : null}
 
       {failure && !(needFolder && failure === 'NO_DIR') ? (
         <div style={{ color: '#c0392b' }}>{sttErrorText(failure)}</div>

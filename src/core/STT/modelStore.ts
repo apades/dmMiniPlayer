@@ -2,6 +2,7 @@ import {
   STTEngine,
   STTLocalEngineSavePosition,
   sttModelFiles,
+  type STTModelFile,
   type STTModelLocation,
 } from '@root/shared/STT'
 import { loadModelDirHandle } from './dirHandleDb'
@@ -16,6 +17,8 @@ export type ModelFileStore = {
   commit(path: string, size: number): Promise<void>
   drop(path: string): Promise<void>
   read(path: string): Promise<ArrayBuffer>
+  /** Move files left at the folder root into each model's subdirectory. */
+  adoptLayout?(files: STTModelFile[]): Promise<void>
 }
 
 function cacheUrls(path: string) {
@@ -97,8 +100,39 @@ async function getFsFile(root: FileSystemDirectoryHandle, path: string) {
   return handle.getFile()
 }
 
+type MovableFile = FileSystemFileHandle & {
+  move(dir: FileSystemDirectoryHandle, name?: string): Promise<void>
+}
+
 function createFsStore(root: FileSystemDirectoryHandle): ModelFileStore {
   return {
+    async adoptLayout(files) {
+      for (const file of files) {
+        const slash = file.storePath.lastIndexOf('/')
+        if (slash <= 0) continue
+        try {
+          await getFsFile(root, file.storePath)
+          continue
+        } catch {
+          // Not in the model subdirectory yet; try the folder root.
+        }
+        const flatName = file.storePath.slice(slash + 1)
+        let handle: FileSystemFileHandle
+        try {
+          handle = await root.getFileHandle(flatName)
+        } catch {
+          continue
+        }
+        const movable = handle as MovableFile
+        if (typeof movable.move !== 'function') return
+        const { folder, name } = await walkToFile(root, file.storePath, true)
+        try {
+          await movable.move(folder, name)
+        } catch {
+          // Leave the root file in place; the size check will see it is missing.
+        }
+      }
+    },
     async storedSize(path) {
       try {
         return (await getFsFile(root, path)).size

@@ -1,6 +1,8 @@
 import {
+  isFileReady,
   STTLocalEngineSavePosition,
   sttJobKey,
+  sttModelFiles,
   type STTDownloadSnapshot,
   type STTFileProgress,
   type STTModelJob,
@@ -29,18 +31,22 @@ export async function inspectModel(
   if (current?.key === key && current.phase === 'running') return
 
   try {
-    const files = await listModelFiles(job)
     const store = await openModelStore(job)
+    // Files live in <folder>/<model>/…, including ones saved before subfolders.
+    await store.adoptLayout?.(sttModelFiles(job.engine))
+    const listed = await listModelFiles(job).catch(() => null)
+    const files =
+      listed ?? sttModelFiles(job.engine).map((file) => ({ ...file, size: 0 }))
     const rows: STTFileProgress[] = []
     let doneCount = 0
     for (const file of files) {
       const stored = await store.storedSize(file.storePath)
-      const done = stored === file.size
+      const done = isFileReady(stored, file.size)
       if (done) doneCount += 1
       rows.push({
         path: file.storePath,
-        received: done ? file.size : 0,
-        total: file.size,
+        received: done ? stored : 0,
+        total: file.size > 0 ? file.size : stored,
         status: done ? 'done' : 'pending',
       })
     }
@@ -49,7 +55,7 @@ export async function inspectModel(
     await writeDownloadSnapshot({
       key,
       phase: allDone ? 'done' : 'idle',
-      files: doneCount > 0 ? rows : [],
+      files: rows,
     })
   } catch (error) {
     if (!isCurrent()) return
@@ -101,6 +107,7 @@ export async function downloadModel(
     await publish(true)
     const files = await listModelFiles(job)
     const store = await openModelStore(job)
+    await store.adoptLayout?.(sttModelFiles(job.engine))
     if (job.position === STTLocalEngineSavePosition.cache)
       await pruneCacheStore()
     snapshot = {
@@ -119,8 +126,11 @@ export async function downloadModel(
       if (signal.aborted) break
       const path = file.storePath
       const stored = await store.storedSize(path)
-      if (stored === file.size) {
-        patch(path, { received: file.size, status: 'done' })
+      if (isFileReady(stored, file.size)) {
+        patch(path, {
+          received: file.size > 0 ? file.size : stored,
+          status: 'done',
+        })
         await publish(true)
         continue
       }

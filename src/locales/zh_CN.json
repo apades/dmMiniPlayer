@@ -267,6 +267,7 @@
     "grantInWindow": "点击下方按钮，在浏览器弹出的提示中选择「每次访问时都允许」，否则关闭窗口后又会失去权限",
     "interrupted": "下载已中断，可以重新开始",
     "checking": "正在检查模型文件…",
+    "downloaded": "模型已下载",
     "asrStart": "下载音频转字幕",
     "asrCancel": "取消",
     "asrUnsupported": "当前网站还不支持下载音频转字幕",

@@ -267,6 +267,7 @@
     "grantInWindow": "Click the button, then choose \"Allow on every visit\" in the browser prompt. Otherwise access is lost when this window closes",
     "interrupted": "Download was interrupted. You can start again",
     "checking": "Checking model files…",
+    "downloaded": "Model downloaded",
     "asrStart": "Transcribe audio to subtitles",
     "asrCancel": "Cancel",
     "asrUnsupported": "This site does not support audio transcription yet",
