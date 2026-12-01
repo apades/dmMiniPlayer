@@ -27,7 +27,8 @@
     "archive": "node ./scripts/archive.mjs",
     "sizetest": "pnpm build && pnpm archive --size-test",
     "translate": "tsx ./scripts/auto-translate.ts",
-    "eslint": "npx eslint",
+    "eslint": "node ./scripts/eslint-changed.mjs",
+    "eslint-fixall": "npx eslint --fix",
     "update-deps": "pnpm update --depth Infinity",
     "auto-use-node": "sh ./scripts/nvm-auto-use.sh"
   },
