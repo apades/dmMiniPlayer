@@ -1,11 +1,12 @@
 import {
+  STTLocalEngineSavePosition,
   sttJobKey,
   type STTDownloadSnapshot,
   type STTFileProgress,
   type STTModelJob,
 } from '@root/shared/STT'
 import { readDownloadSnapshot, writeDownloadSnapshot } from './downloadSnapshot'
-import { openModelStore } from './modelStore'
+import { openModelStore, pruneCacheStore } from './modelStore'
 import { fileDownloadUrl, listModelFiles, type RepoFile } from './repoFiles'
 
 const PUBLISH_INTERVAL = 200
@@ -33,11 +34,11 @@ export async function inspectModel(
     const rows: STTFileProgress[] = []
     let doneCount = 0
     for (const file of files) {
-      const stored = await store.storedSize(file.path)
+      const stored = await store.storedSize(file.storePath)
       const done = stored === file.size
       if (done) doneCount += 1
       rows.push({
-        path: file.path,
+        path: file.storePath,
         received: done ? file.size : 0,
         total: file.size,
         status: done ? 'done' : 'pending',
@@ -100,11 +101,13 @@ export async function downloadModel(
     await publish(true)
     const files = await listModelFiles(job)
     const store = await openModelStore(job)
+    if (job.position === STTLocalEngineSavePosition.cache)
+      await pruneCacheStore()
     snapshot = {
       key,
       phase: 'running',
       files: files.map((file) => ({
-        path: file.path,
+        path: file.storePath,
         received: 0,
         total: file.size,
         status: 'pending',
@@ -114,24 +117,25 @@ export async function downloadModel(
 
     for (const file of files) {
       if (signal.aborted) break
-      const stored = await store.storedSize(file.path)
+      const path = file.storePath
+      const stored = await store.storedSize(path)
       if (stored === file.size) {
-        patch(file.path, { received: file.size, status: 'done' })
+        patch(path, { received: file.size, status: 'done' })
         await publish(true)
         continue
       }
-      patch(file.path, { received: 0, status: 'downloading' })
+      patch(path, { received: 0, status: 'downloading' })
       await publish(true)
       const received = await writeFile(job, store, file, signal, (loaded) => {
-        patch(file.path, { received: loaded, status: 'downloading' })
+        patch(path, { received: loaded, status: 'downloading' })
         publish()
       })
       if (file.size > 0 && received !== file.size) {
-        await store.drop(file.path)
-        throw new Error(`SIZE_MISMATCH ${file.path}`)
+        await store.drop(path)
+        throw new Error(`SIZE_MISMATCH ${path}`)
       }
-      await store.commit(file.path, received)
-      patch(file.path, { received, status: 'done' })
+      await store.commit(path, received)
+      patch(path, { received, status: 'done' })
       await publish(true)
     }
 
@@ -170,9 +174,9 @@ async function writeFile(
   signal: AbortSignal,
   onProgress: (received: number) => void,
 ) {
-  const res = await fetch(fileDownloadUrl(job, file.path), { signal })
+  const res = await fetch(fileDownloadUrl(job, file), { signal })
   if (!res.ok || !res.body) {
-    throw new Error(`HTTP ${res.status} ${file.path}`)
+    throw new Error(`HTTP ${res.status} ${file.repoPath}`)
   }
   let received = 0
   const stream = res.body.pipeThrough(
@@ -184,6 +188,6 @@ async function writeFile(
       },
     }),
   )
-  await store.write(file.path, stream)
+  await store.write(file.storePath, stream)
   return received
 }

@@ -9,6 +9,7 @@ import { DanmakuEngine } from '../danmaku/DanmakuEngine'
 import DanmakuSender from '../danmaku/DanmakuSender'
 import { EventBus, PlayerEvent } from '../event'
 import VideoPreviewManager from '../VideoPreviewManager'
+import type ASRAudioProvider from '../ASR/ASRAudioProvider'
 
 export type ExtendComponent = {
   subtitleManager?: SubtitleManager
@@ -16,6 +17,7 @@ export type ExtendComponent = {
   danmakuSender?: DanmakuSender
   sideSwitcher?: SideSwitcher
   videoPreviewManager?: VideoPreviewManager
+  asrAudioProvider?: ASRAudioProvider
   isLive?: boolean
 }
 export type BaseComponent = {
@@ -42,6 +44,7 @@ export default class VideoPlayerBase
   danmakuSender?: DanmakuSender
   sideSwitcher?: SideSwitcher
   videoPreviewManager?: VideoPreviewManager
+  asrAudioProvider?: ASRAudioProvider
   isLive?: boolean
 
   canSendDanmaku = false
@@ -56,6 +59,7 @@ export default class VideoPlayerBase
     this.danmakuSender = props.danmakuSender
     this.sideSwitcher = props.sideSwitcher
     this.videoPreviewManager = props.videoPreviewManager
+    this.asrAudioProvider = props.asrAudioProvider
     this.isLive = props.isLive
 
     makeObservable(this, {

@@ -1,36 +1,30 @@
 import {
-  STT_PRESETS,
+  normalizePlatform,
+  sttModelFiles,
   STTLoadingPlatform,
+  type STTModelFile,
   type STTModelJob,
 } from '@root/shared/STT'
 
-export type RepoFile = {
-  path: string
+export type RepoFile = STTModelFile & {
   size: number
 }
 
-const README_FILE = /^readme\.md$/i
-const TAR_GZ = /\.tar\.gz$/i
-
-export function shouldDownloadRepoFile(path: string) {
-  const name = path.split('/').pop() ?? path
-  if (!name || name.startsWith('.')) return false
-  if (README_FILE.test(name)) return false
-  if (TAR_GZ.test(name)) return false
-  return true
+const HOSTS: Record<STTLoadingPlatform, string> = {
+  [STTLoadingPlatform.huggingface]: 'https://huggingface.co',
+  [STTLoadingPlatform.hfMirror]: 'https://hf-mirror.com',
 }
 
-function repoOf(job: STTModelJob) {
-  return STT_PRESETS[job.engine].repos[job.platform]
+function hostOf(job: STTModelJob) {
+  return HOSTS[normalizePlatform(job.platform)]
 }
 
-export function fileDownloadUrl(job: STTModelJob, path: string) {
-  const encoded = path.split('/').map(encodeURIComponent).join('/')
-  const { repoId } = repoOf(job)
-  if (job.platform === STTLoadingPlatform.huggingface) {
-    return `https://huggingface.co/${repoId}/resolve/main/${encoded}?download=true`
-  }
-  return `https://www.modelscope.cn/models/${repoId}/resolve/master/${encoded}`
+function encodePath(path: string) {
+  return path.split('/').map(encodeURIComponent).join('/')
+}
+
+export function fileDownloadUrl(job: STTModelJob, file: STTModelFile) {
+  return `${hostOf(job)}/${file.repoId}/resolve/main/${encodePath(file.repoPath)}?download=true`
 }
 
 async function readJson(url: string) {
@@ -39,51 +33,37 @@ async function readJson(url: string) {
   return res.json()
 }
 
-async function listHuggingFace(repoId: string, path = ''): Promise<RepoFile[]> {
-  const url = path
-    ? `https://huggingface.co/api/models/${repoId}/tree/main/${path
-        .split('/')
-        .map(encodeURIComponent)
-        .join('/')}`
-    : `https://huggingface.co/api/models/${repoId}/tree/main`
+/** Size of every top-level file in a repo, keyed by repo path. */
+async function repoSizes(job: STTModelJob, repoId: string) {
+  const url = `${hostOf(job)}/api/models/${repoId}/tree/main`
   const items = await readJson(url)
   if (!Array.isArray(items)) throw new Error(`Bad file list from ${url}`)
-
-  const files: RepoFile[] = []
+  const sizes = new Map<string, number>()
   for (const item of items) {
-    if (!item || typeof item !== 'object') continue
-    const itemPath = String(item.path ?? '')
-    if (item.type === 'directory' && itemPath) {
-      files.push(...(await listHuggingFace(repoId, itemPath)))
-      continue
-    }
-    if (item.type !== 'file' || !itemPath) continue
+    if (item?.type !== 'file' || !item.path) continue
     const size = Number(item.lfs?.size ?? item.size ?? 0)
-    files.push({ path: itemPath, size: Number.isFinite(size) ? size : 0 })
+    sizes.set(String(item.path), Number.isFinite(size) ? size : 0)
   }
-  return files
+  return sizes
 }
 
-async function listModelScope(repoId: string): Promise<RepoFile[]> {
-  const url = `https://www.modelscope.cn/api/v1/models/${repoId}/repo/files?Revision=master&Recursive=true`
-  const body = await readJson(url)
-  const files = body?.Data?.Files
-  if (!Array.isArray(files)) throw new Error(`Bad file list from ${url}`)
+export async function listModelFiles(job: STTModelJob): Promise<RepoFile[]> {
+  const files = sttModelFiles(job.engine)
+  const repoIds = [...new Set(files.map((file) => file.repoId))]
+  const sizesByRepo = new Map(
+    await Promise.all(
+      repoIds.map(
+        async (repoId) => [repoId, await repoSizes(job, repoId)] as const,
+      ),
+    ),
+  )
   return files
-    .filter((file) => file?.Type === 'blob' && file.Path)
-    .map((file) => ({
-      path: String(file.Path),
-      size: Number(file.Size) || 0,
-    }))
-}
-
-export async function listModelFiles(job: STTModelJob) {
-  const { repoId } = repoOf(job)
-  const files =
-    job.platform === STTLoadingPlatform.huggingface
-      ? await listHuggingFace(repoId)
-      : await listModelScope(repoId)
-  return files
-    .filter((file) => shouldDownloadRepoFile(file.path))
-    .sort((a, b) => a.size - b.size || a.path.localeCompare(b.path))
+    .map((file) => {
+      const size = sizesByRepo.get(file.repoId)?.get(file.repoPath)
+      if (size === undefined) {
+        throw new Error(`MISSING_REPO_FILE ${file.repoId}/${file.repoPath}`)
+      }
+      return { ...file, size }
+    })
+    .sort((a, b) => a.size - b.size || a.storePath.localeCompare(b.storePath))
 }

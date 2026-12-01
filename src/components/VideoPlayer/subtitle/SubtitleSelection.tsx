@@ -15,6 +15,7 @@ import { observer } from 'mobx-react'
 import { type FC, useContext, useEffect } from 'react'
 import MenuSubtitle from './MenuSubtitle'
 import MenuTranslate from './MenuTranslate'
+import MenuSTT from './MenuSTT'
 
 const Menu: FC = observer(() => {
   const labelButtonClass = [
@@ -39,7 +40,16 @@ const Menu: FC = observer(() => {
           },
           {
             label: (
-              <button type="button" className={classNames(labelButtonClass)}>
+              <button className={classNames(labelButtonClass, 'text-[14px]')}>
+                STT
+              </button>
+            ),
+            value: 'STT',
+            content: <MenuSTT />,
+          },
+          {
+            label: (
+              <button className={classNames(labelButtonClass)}>
                 <TranslationOutlined className="text-[14px]" />
               </button>
             ),

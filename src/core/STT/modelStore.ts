@@ -1,4 +1,9 @@
-import { STTLocalEngineSavePosition, type STTModelJob } from '@root/shared/STT'
+import {
+  STTEngine,
+  STTLocalEngineSavePosition,
+  sttModelFiles,
+  type STTModelLocation,
+} from '@root/shared/STT'
 import { loadModelDirHandle } from './dirHandleDb'
 
 const CACHE_NAME = 'dm-stt-models'
@@ -10,40 +15,63 @@ export type ModelFileStore = {
   /** Record a finished file. Cache mode keeps this beside the body. */
   commit(path: string, size: number): Promise<void>
   drop(path: string): Promise<void>
+  read(path: string): Promise<ArrayBuffer>
 }
 
-function cacheUrls(job: STTModelJob, path: string) {
+function cacheUrls(path: string) {
   const encoded = path.split('/').map(encodeURIComponent).join('/')
-  const base = `https://stt.local/${job.engine}/${job.platform}/${encoded}`
+  const base = `https://stt.local/${encoded}`
   return {
     file: new Request(`${base}/file`),
     meta: new Request(`${base}/meta`),
   }
 }
 
-function createCacheStore(job: STTModelJob): ModelFileStore {
+/** Drop cached files that no engine uses any more, e.g. older layouts or removed variants. */
+export async function pruneCacheStore() {
+  const keep = new Set<string>()
+  for (const engine of Object.values(STTEngine)) {
+    for (const file of sttModelFiles(engine)) {
+      const urls = cacheUrls(file.storePath)
+      keep.add(urls.file.url)
+      keep.add(urls.meta.url)
+    }
+  }
+  const cache = await caches.open(CACHE_NAME)
+  for (const request of await cache.keys()) {
+    if (!keep.has(request.url)) await cache.delete(request)
+  }
+}
+
+function createCacheStore(): ModelFileStore {
   const open = () => caches.open(CACHE_NAME)
   return {
     async storedSize(path) {
       const cache = await open()
-      const meta = await cache.match(cacheUrls(job, path).meta)
+      const meta = await cache.match(cacheUrls(path).meta)
       if (!meta) return -1
       const size = Number(await meta.text())
       return Number.isFinite(size) ? size : -1
     },
     async write(path, stream) {
       const cache = await open()
-      await cache.put(cacheUrls(job, path).file, new Response(stream))
+      await cache.put(cacheUrls(path).file, new Response(stream))
     },
     async commit(path, size) {
       const cache = await open()
-      await cache.put(cacheUrls(job, path).meta, new Response(String(size)))
+      await cache.put(cacheUrls(path).meta, new Response(String(size)))
     },
     async drop(path) {
       const cache = await open()
-      const urls = cacheUrls(job, path)
+      const urls = cacheUrls(path)
       await cache.delete(urls.file)
       await cache.delete(urls.meta)
+    },
+    async read(path) {
+      const cache = await open()
+      const res = await cache.match(cacheUrls(path).file)
+      if (!res) throw new Error(`MODEL_FILE_MISSING ${path}`)
+      return res.arrayBuffer()
     },
   }
 }
@@ -63,14 +91,17 @@ async function walkToFile(
   return { folder, name }
 }
 
+async function getFsFile(root: FileSystemDirectoryHandle, path: string) {
+  const { folder, name } = await walkToFile(root, path, false)
+  const handle = await folder.getFileHandle(name)
+  return handle.getFile()
+}
+
 function createFsStore(root: FileSystemDirectoryHandle): ModelFileStore {
   return {
     async storedSize(path) {
       try {
-        const { folder, name } = await walkToFile(root, path, false)
-        const handle = await folder.getFileHandle(name)
-        const file = await handle.getFile()
-        return file.size
+        return (await getFsFile(root, path)).size
       } catch {
         return -1
       }
@@ -103,12 +134,19 @@ function createFsStore(root: FileSystemDirectoryHandle): ModelFileStore {
         // already missing
       }
     },
+    async read(path) {
+      try {
+        return await (await getFsFile(root, path)).arrayBuffer()
+      } catch {
+        throw new Error(`MODEL_FILE_MISSING ${path}`)
+      }
+    },
   }
 }
 
-export async function openModelStore(job: STTModelJob) {
-  if (job.position === STTLocalEngineSavePosition.cache) {
-    return createCacheStore(job)
+export async function openModelStore(location: STTModelLocation) {
+  if (location.position === STTLocalEngineSavePosition.cache) {
+    return createCacheStore()
   }
   const handle = await loadModelDirHandle()
   if (!handle) throw new Error('NO_DIR')

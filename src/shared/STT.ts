@@ -4,8 +4,9 @@ export enum STTEngine {
 }
 
 export enum STTLoadingPlatform {
-  modelscope = 'modelscope',
   huggingface = 'huggingface',
+  /** hf-mirror.com serves the same API and files as huggingface.co */
+  hfMirror = 'hfMirror',
 }
 
 export enum STTUseType {
@@ -20,10 +21,14 @@ export enum STTLocalEngineSavePosition {
   localFS = 'localFS',
 }
 
-export type STTModelJob = {
+/** Where the model files live. The download platform does not change them. */
+export type STTModelLocation = {
   engine: STTEngine
-  platform: STTLoadingPlatform
   position: STTLocalEngineSavePosition
+}
+
+export type STTModelJob = STTModelLocation & {
+  platform: STTLoadingPlatform
 }
 
 export type STTFileStatus = 'pending' | 'downloading' | 'done' | 'error'
@@ -48,8 +53,15 @@ export type STTDownloadSnapshot = {
 /** chrome.storage.session key. Progress only, cleared when the browser exits. */
 export const STT_DOWNLOAD_SNAPSHOT = 'STT_DOWNLOAD_SNAPSHOT'
 
-export function sttJobKey(job: STTModelJob) {
-  return `${job.position}:${job.engine}:${job.platform}`
+export function sttJobKey(location: STTModelLocation) {
+  return `${location.position}:${location.engine}`
+}
+
+/** Saved configs may still hold the removed "modelscope" value. */
+export function normalizePlatform(platform: string): STTLoadingPlatform {
+  return platform === STTLoadingPlatform.huggingface
+    ? STTLoadingPlatform.huggingface
+    : STTLoadingPlatform.hfMirror
 }
 
 export function filePercent(file: STTFileProgress) {
@@ -58,37 +70,72 @@ export function filePercent(file: STTFileProgress) {
   return Math.min(100, Math.floor((file.received / file.total) * 100))
 }
 
-type RepoPreset = {
+export type STTModelFile = {
   repoId: string
-  url: string
+  /** Path inside the repo */
+  repoPath: string
+  /** Path inside the local store, unique across engines */
+  storePath: string
 }
 
-export const STT_PRESETS: Record<
-  STTEngine,
-  { repos: Record<STTLoadingPlatform, RepoPreset> }
-> = {
+type RepoPreset = {
+  repoId: string
+  /** Local folder for this repo's files */
+  dir: string
+  files: string[]
+}
+
+/** Only the int4 variant is downloaded; the FP32 files are several GB larger. */
+export const ASR_FILE = {
+  config: 'config.json',
+  tokenizer: 'tokenizer.json',
+  embedTokens: 'embed_tokens.bin',
+  encoder: 'encoder.int4.onnx',
+  decoderInit: 'decoder_init.int4.onnx',
+  decoderStep: 'decoder_step.int4.onnx',
+  decoderWeights: 'decoder_weights.int4.data',
+} as const
+
+export const ALIGNER_FILE = {
+  model: 'qwen3-forced-aligner-0.6b-q4.onnx',
+} as const
+
+const ALIGNER_PRESET: RepoPreset = {
+  repoId: 'Chris-Kode/qwen3-forced-aligner-0.6b-onnx',
+  dir: 'qwen3-forced-aligner-0.6b',
+  files: Object.values(ALIGNER_FILE),
+}
+
+export const STT_PRESETS: Record<STTEngine, RepoPreset> = {
   [STTEngine['qwen3-asr-06b']]: {
-    repos: {
-      [STTLoadingPlatform.modelscope]: {
-        repoId: 'baicai1145/Qwen3-ASR-0.6B-ONNX',
-        url: 'https://www.modelscope.cn/models/baicai1145/Qwen3-ASR-0.6B-ONNX',
-      },
-      [STTLoadingPlatform.huggingface]: {
-        repoId: 'andrewleech/qwen3-asr-0.6b-onnx',
-        url: 'https://huggingface.co/andrewleech/qwen3-asr-0.6b-onnx',
-      },
-    },
+    repoId: 'andrewleech/qwen3-asr-0.6b-onnx',
+    dir: STTEngine['qwen3-asr-06b'],
+    files: Object.values(ASR_FILE),
   },
   [STTEngine['qwen3-asr-17b']]: {
-    repos: {
-      [STTLoadingPlatform.modelscope]: {
-        repoId: 'baicai1145/Qwen3-ASR-1.7B-ONNX',
-        url: 'https://www.modelscope.cn/models/baicai1145/Qwen3-ASR-1.7B-ONNX',
-      },
-      [STTLoadingPlatform.huggingface]: {
-        repoId: 'andrewleech/qwen3-asr-1.7b-onnx',
-        url: 'https://huggingface.co/andrewleech/qwen3-asr-1.7b-onnx',
-      },
-    },
+    repoId: 'andrewleech/qwen3-asr-1.7b-onnx',
+    dir: STTEngine['qwen3-asr-17b'],
+    files: Object.values(ASR_FILE),
   },
+}
+
+function presetFiles(preset: RepoPreset): STTModelFile[] {
+  return preset.files.map((repoPath) => ({
+    repoId: preset.repoId,
+    repoPath,
+    storePath: `${preset.dir}/${repoPath}`,
+  }))
+}
+
+/** Every file the engine needs, including the forced aligner for timestamps. */
+export function sttModelFiles(engine: STTEngine): STTModelFile[] {
+  return [...presetFiles(STT_PRESETS[engine]), ...presetFiles(ALIGNER_PRESET)]
+}
+
+export function asrStorePath(engine: STTEngine, file: string) {
+  return `${STT_PRESETS[engine].dir}/${file}`
+}
+
+export function alignerStorePath(file: string) {
+  return `${ALIGNER_PRESET.dir}/${file}`
 }

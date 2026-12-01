@@ -76,6 +76,7 @@ export class HtmlVideoPlayer extends VideoPlayerBase {
       danmakuEngine: this.danmakuEngine,
       sideSwitcher: this.sideSwitcher,
       videoPreviewManger: this.videoPreviewManager,
+      asrAudioProvider: this.asrAudioProvider,
       videoPlayer: this,
       webVideo: this.webVideoEl,
       ref: (ref) => {

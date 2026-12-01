@@ -141,6 +141,37 @@ class SubtitleManager extends Events2<SubtitleManagerEvents> {
     this.useSubtitle(subtitleItem)
   }
 
+  /** Rows arrive later through `setASRRows`; a re-run replaces the item with the same label. */
+  addASRSubtitle(label: string) {
+    const existing = this.subtitleItems.findIndex(
+      (item) => item.from === 'asr' && item.label === label,
+    )
+    if (existing !== -1) this.subtitleItems.splice(existing, 1)
+    const subtitleItem: SubtitleItem = { label, value: label, from: 'asr' }
+    this.subtitleItems.push(subtitleItem)
+    this.setSubtitleDataCache(subtitleItem, { rows: [] })
+    return subtitleItem
+  }
+
+  setASRRows(subtitleItem: SubtitleItem, rows: SubtitleRow[]) {
+    this.setSubtitleDataCache(subtitleItem, { rows })
+    // MobX stores an observable copy, so compare by identity fields.
+    const now = this.nowSubtitleItem
+    if (
+      !now ||
+      now.from !== subtitleItem.from ||
+      now.label !== subtitleItem.label
+    )
+      return
+    if (!this.video) return
+    // Swap rows in place so the subtitle keeps showing while transcription continues.
+    this.videoUnListen()
+    this.rows = [...rows]
+    this.rowIndex = 0
+    this.listenVideoEvents()
+    this.video.dispatchEvent(new Event('timeupdate'))
+  }
+
   async addWebQuerySubtitle(config: { selector: string }) {
     const label = config.selector
 
@@ -311,14 +342,17 @@ class SubtitleManager extends Events2<SubtitleManagerEvents> {
         break
       }
       case 'api':
-      case 'file': {
+      case 'file':
+      case 'asr': {
         const [err, subtitleRows] = await tryCatch(() => {
           const cache = this.getSubtitleDataCache(nowSubtitleItem)
           if (cache) return cache.rows
           return this.loadSubtitle(subtitleItemsValue)
         })
 
-        if (err || !subtitleRows || !subtitleRows.length) {
+        // ASR rows may still be empty while the first chunk is transcribing.
+        const allowEmpty = nowSubtitleItem.from === 'asr'
+        if (err || !subtitleRows || (!subtitleRows.length && !allowEmpty)) {
           toast.error(t('error.subtitleLoad'))
           return
         }

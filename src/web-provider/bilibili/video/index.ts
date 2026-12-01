@@ -19,6 +19,7 @@ import {
 } from '../danmakuLoadToast'
 import BiliBiliPreviewManager from './PreviewManager'
 import BilibiliSubtitleManager from './SubtitleManager'
+import BilibiliASRAudioProvider from './ASRAudioProvider'
 
 type RecommendVideo = {
   el: HTMLElement
@@ -45,6 +46,7 @@ export default class BilibiliVideoProvider extends HtmlDanmakuProvider {
     // sideSwitcher
     this.sideSwitcher = new SideSwitcher()
     this.videoPreviewManager = new BiliBiliPreviewManager()
+    this.asrAudioProvider = new BilibiliASRAudioProvider()
 
     this.on2(PlayerEvent.seeking, this.onSeeking)
     // sendMessage('event-hacker:disable', {
@@ -142,6 +144,8 @@ export default class BilibiliVideoProvider extends HtmlDanmakuProvider {
       this.initDanmakus()
     })
 
+    // A running transcription belongs to the previous video.
+    this.asrAudioProvider?.cancel()
     this.subtitleManager.init(this.webVideo)
     this.initSideSwitcherData()
     this.videoPreviewManager?.init(this.webVideo)

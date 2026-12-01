@@ -1,6 +1,6 @@
 import {
-  PlusSquareOutlined,
   FileOutlined,
+  PlusSquareOutlined,
   SettingOutlined,
 } from '@ant-design/icons'
 import Iconfont from '@root/components/Iconfont'
@@ -10,23 +10,14 @@ import { t } from '@root/utils/i18n'
 import { setBrowserSyncStorage } from '@root/utils/storage'
 import classNames from 'classnames'
 import { observer } from 'mobx-react'
-import { FC, useContext, useState } from 'react'
+import { FC, useContext } from 'react'
 import { createPortal } from 'react-dom'
 import { useSubtitleDomQueryDialog } from './SubtitleDomQueryDialog'
-import SubtitleSelectionMenuChild_subtitleSTT from './SubtitleSelectionMenuChild_subtitleSTT'
 
 const MenuSubtitle: FC = observer(() => {
   const { videoPlayerRef, subtitleManager } = useContext(vpContext)
   const activeLabel = subtitleManager.activeSubtitleLabel
   const [domQueryDialog, root] = useSubtitleDomQueryDialog()
-  const [isSttTab, setSttTab] = useState(false)
-
-  if (isSttTab)
-    return (
-      <SubtitleSelectionMenuChild_subtitleSTT
-        onClose={() => setSttTab(false)}
-      />
-    )
 
   return (
     <>
@@ -101,7 +92,7 @@ const MenuSubtitle: FC = observer(() => {
         </div>
       ))}
       {!!subtitleManager.subtitleItems.length && (
-        <div className="h-[1px] bg-gray-800 my-1"></div>
+        <div className="h-[2px] bg-gray-800 my-1"></div>
       )}
       {subtitleManager.subtitleItems.map((v, i) => {
         let isActive = activeLabel == v.label

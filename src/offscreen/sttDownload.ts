@@ -5,6 +5,7 @@ import {
 } from '@root/core/STT/downloadSnapshot'
 import { isSTTRequest, type STTRequest } from '@root/core/STT/protocol'
 import { sttJobKey, type STTModelJob } from '@root/shared/STT'
+import './sttASR'
 
 let abort: AbortController | null = null
 let runningKey = ''
@@ -67,11 +68,9 @@ async function handle(msg: STTRequest) {
       abort?.abort()
       return
     case 'run-inspect': {
-      const key = sttJobKey(msg.job)
-      const current = await readDownloadSnapshot()
-      if (current?.key === key && current.phase === 'running') return
+      // Inspecting is triggered by just opening a menu; it must never cancel a download.
+      if (abort) return
       const token = ++epoch
-      abort?.abort()
       await inspectModel(msg.job, () => token === epoch)
       return
     }

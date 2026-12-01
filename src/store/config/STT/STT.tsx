@@ -41,11 +41,12 @@ const config_STTLocal = {
     ],
   }),
   stt_loading_platform: configLocal<STTLoadingPlatform>({
-    defaultValue: STTLoadingPlatform.modelscope,
+    defaultValue: STTLoadingPlatform.hfMirror,
     label: 'Loading Platform',
+    desc: 'HF Mirror (hf-mirror.com) serves the same files as Huggingface and is reachable from mainland China.',
     type: 'group',
     group: [
-      { value: STTLoadingPlatform.modelscope, label: 'Modelscope' },
+      { value: STTLoadingPlatform.hfMirror, label: 'HF Mirror' },
       { value: STTLoadingPlatform.huggingface, label: 'Huggingface' },
     ],
   }),

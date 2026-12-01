@@ -7,8 +7,8 @@ import {
   STT_DOWNLOAD_SNAPSHOT,
   type STTDownloadSnapshot,
 } from '@root/shared/STT'
+import { ensureOffscreen } from './offscreen'
 
-const OFFSCREEN_URL = 'stt-download.html'
 const PICKER_URL = 'stt-dir-picker.html'
 
 let sessionAccess: Promise<void> | null = null
@@ -20,25 +20,6 @@ function allowSessionForContentScripts() {
     })
     .then(() => undefined)
   return sessionAccess
-}
-
-async function ensureOffscreen() {
-  const url = chrome.runtime.getURL(OFFSCREEN_URL)
-  const existing = await chrome.runtime.getContexts({
-    contextTypes: [chrome.runtime.ContextType.OFFSCREEN_DOCUMENT],
-    documentUrls: [url],
-  })
-  if (existing.length > 0) return
-  try {
-    await chrome.offscreen.createDocument({
-      url: OFFSCREEN_URL,
-      reasons: ['BLOBS'],
-      justification: 'Stream ASR model files into extension storage',
-    })
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    if (!message.includes('single offscreen')) throw error
-  }
 }
 
 // Use a normal tab: Chrome's file permission prompt anchors to the omnibox,

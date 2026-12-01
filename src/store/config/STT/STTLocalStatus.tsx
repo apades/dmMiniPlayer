@@ -1,9 +1,9 @@
 import {
   filePercent,
+  normalizePlatform,
   STTLocalEngineSavePosition,
   STTUseType,
   type STTEngine,
-  type STTLoadingPlatform,
   type STTModelJob,
 } from '@root/shared/STT'
 import { t } from '@root/utils/i18n'
@@ -11,25 +11,18 @@ import { observer } from 'mobx-react'
 import { useMemo, type CSSProperties } from 'react'
 import configStore from '..'
 import { useSTTLocalModel } from './useSTTLocalModel'
+import { sttErrorText } from './sttErrorText'
 
 const buttonStyle: CSSProperties = {
   padding: '4px 10px',
   cursor: 'pointer',
 }
 
-function errorText(code?: string) {
-  if (!code) return ''
-  if (code === 'NO_DIR') return t('stt.needFolder')
-  if (code === 'NO_DIR_PERMISSION') return t('stt.noDirPermission')
-  if (code === 'INTERRUPTED') return t('stt.interrupted')
-  return code
-}
-
 const STTLocalStatus = observer(() => {
   const position =
     configStore.stt_local_enginSavePosition as STTLocalEngineSavePosition
   const engine = configStore.stt_local_engine as STTEngine
-  const platform = configStore.stt_loading_platform as STTLoadingPlatform
+  const platform = normalizePlatform(configStore.stt_loading_platform)
   const job = useMemo<STTModelJob>(
     () => ({ position, engine, platform }),
     [position, engine, platform],
@@ -118,7 +111,7 @@ const STTLocalStatus = observer(() => {
       ) : null}
 
       {failure && !(needFolder && failure === 'NO_DIR') ? (
-        <div style={{ color: '#c0392b' }}>{errorText(failure)}</div>
+        <div style={{ color: '#c0392b' }}>{sttErrorText(failure)}</div>
       ) : null}
       {model.commandError ? (
         <div style={{ color: '#c0392b' }}>{model.commandError}</div>

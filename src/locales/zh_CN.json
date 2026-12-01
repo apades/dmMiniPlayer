@@ -266,6 +266,20 @@
     "grantFolder": "授权访问文件夹",
     "grantInWindow": "点击下方按钮，在浏览器弹出的提示中选择「每次访问时都允许」，否则关闭窗口后又会失去权限",
     "interrupted": "下载已中断，可以重新开始",
-    "checking": "正在检查模型文件…"
+    "checking": "正在检查模型文件…",
+    "asrStart": "下载音频转字幕",
+    "asrCancel": "取消",
+    "asrUnsupported": "当前网站还不支持下载音频转字幕",
+    "asrNeedLocal": "请先在设置的 STT 里选择 Local 并下载模型",
+    "asrModelNotReady": "模型可能还没下载完整，可以先到设置里下载",
+    "asrDownloadingAudio": "下载音频中 {percent}%",
+    "asrUploadingAudio": "传输音频中 {percent}%",
+    "asrDecoding": "解码音频中…",
+    "asrLoadingModel": "加载模型 {file}…",
+    "asrTranscribing": "识别中 {done}/{total}",
+    "asrAligning": "对齐时间轴 {done}/{total}",
+    "asrDone": "识别完成",
+    "asrAlignFailed": "时间轴对齐失败，字幕时间为估算值",
+    "asrSubtitleLabel": "AI 字幕"
   }
 }
