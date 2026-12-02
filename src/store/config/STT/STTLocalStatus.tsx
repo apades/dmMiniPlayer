@@ -135,7 +135,35 @@ const STTLocalStatus = observer(() => {
                   return (
                     <div key={file.path}>
                       <div style={{ wordBreak: 'break-all' }}>{name}</div>
-                      <div style={{ marginTop: 4 }}>{filePercent(file)}%</div>
+                      <div
+                        style={{
+                          marginTop: 2,
+                          height: 2,
+                          width: '100%',
+                          position: 'relative',
+                          backgroundColor: '#333',
+                          borderRadius: 2,
+                        }}
+                      >
+                        <div
+                          style={{
+                            height: '100%',
+                            backgroundColor: '#007bff',
+                            borderRadius: 2,
+                            width: `${filePercent(file)}%`,
+                          }}
+                        ></div>
+                        <div
+                          style={{
+                            fontSize: 12,
+                            position: 'absolute',
+                            right: 0,
+                            bottom: 0,
+                          }}
+                        >
+                          {filePercent(file)}%
+                        </div>
+                      </div>
                     </div>
                   )
                 })}
