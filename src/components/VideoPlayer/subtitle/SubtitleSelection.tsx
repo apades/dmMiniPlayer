@@ -18,6 +18,7 @@ import MenuTranslate from './MenuTranslate'
 import MenuSTT from './MenuSTT'
 
 const Menu: FC = observer(() => {
+  // @tailwind
   const labelButtonClass = [
     'flex-1 h-[24px] rounded-[4px] f-center cursor-pointer transition-colors',
     '[&.active]:bg-gray-800 [&.active]:text-main',

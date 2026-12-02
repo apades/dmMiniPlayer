@@ -82,6 +82,7 @@ function useModelDownloaded(location: STTModelLocation) {
   return downloaded
 }
 
+// @tailwind
 const rowClass =
   'h-6 px-1 rounded-sm text-center cursor-pointer hover:bg-gray-800 w-full transition-colors whitespace-nowrap overflow-hidden text-ellipsis leading-6 text-xs'
 
