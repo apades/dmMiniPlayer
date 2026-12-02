@@ -1,7 +1,7 @@
 import { defineConfig } from 'tsup'
 import fs from 'fs-extra'
 import { omit } from '@root/utils'
-import { manifest, outDir, shareConfig } from './shared.tsup'
+import { copyOrtAssets, manifest, outDir, shareConfig } from './shared.tsup'
 import { pr, writeExtPage } from './utils.mjs'
 import { isDev } from './shared'
 import { outputListener } from './plugin/outputListener'
@@ -15,6 +15,7 @@ export default defineConfig({
       pr(outDir, './setting-panel.css'),
     )
     await shareConfig.onSuccess?.()
+    copyOrtAssets()
     manifest.web_accessible_resources = [
       {
         resources: fs.readdirSync(pr(outDir)),

@@ -7,10 +7,15 @@ let configured = false
 let webgpu: Promise<boolean> | null = null
 
 const console = logBox('ort')
-/** The wasm binary is emitted next to the bundle by the import.meta.url esbuild plugin. */
+/**
+ * Pthread workers are `new Worker(new URL(import.meta.url))`. The wasm glue has to stay
+ * its own module, otherwise that URL is this extension bundle and the worker crashes on `chrome`.
+ */
 function configure() {
   if (configured) return
   configured = true
+  ort.env.wasm.wasmPaths = chrome.runtime.getURL('ort/')
+  ort.env.wasm.proxy = false
   // Threads need SharedArrayBuffer, which extension pages only get when cross-origin isolated.
   const numThreads = /* globalThis.crossOriginIsolated */ true
     ? Math.min(4, navigator.hardwareConcurrency || 1)

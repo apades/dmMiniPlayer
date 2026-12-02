@@ -77,5 +77,8 @@ async function handle(msg: STTRequest) {
   }
 }
 
-void recoverInterrupted()
-chrome.runtime.onMessage.addListener(onMessage)
+// A pthread worker that still loads this bundle has no `chrome`.
+if (typeof chrome !== 'undefined' && chrome.runtime?.id) {
+  void recoverInterrupted()
+  chrome.runtime.onMessage.addListener(onMessage)
+}

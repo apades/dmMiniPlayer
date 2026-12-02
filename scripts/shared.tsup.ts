@@ -19,6 +19,19 @@ const version = packageJson.version
 export const tsconfig = pr('../tsconfig.json')
 export const outDir = pr('../dist')
 
+/** Pthread workers load this module through import.meta.url, so it must stay a separate file. */
+export function copyOrtAssets() {
+  for (const file of [
+    'ort-wasm-simd-threaded.asyncify.mjs',
+    'ort-wasm-simd-threaded.asyncify.wasm',
+  ]) {
+    fs.copySync(
+      pr('../node_modules/onnxruntime-web/dist', file),
+      pr(outDir, 'ort', file),
+    )
+  }
+}
+
 const envFileName = isDev ? 'dev' : 'prod'
 
 export const shareConfig = {
@@ -80,6 +93,7 @@ export const shareConfig = {
       )
     })
     fs.copySync(pr('../assets'), pr(outDir, './assets'))
+    copyOrtAssets()
 
     manifest.web_accessible_resources = [
       {
