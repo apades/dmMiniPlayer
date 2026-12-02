@@ -14,8 +14,11 @@ export type ASRProgress =
 
 export type ASREvent =
   | { kind: 'progress'; progress: ASRProgress }
-  /** Rows for one audio chunk; a later event for the same chunk replaces them. */
-  | { kind: 'chunkRows'; chunk: number; rows: SubtitleRow[] }
+  /**
+   * Rows for one audio chunk. A later event for the same chunk and language replaces them.
+   * `language` is set when that pass forced a language.
+   */
+  | { kind: 'chunkRows'; chunk: number; language?: string; rows: SubtitleRow[] }
   | { kind: 'done'; warning?: string }
   | { kind: 'error'; error: string }
 
@@ -23,7 +26,7 @@ type Scoped<T> = T & { scope: typeof ASR_MSG_SCOPE; taskId: string }
 
 /** Sent by the content script to the background. */
 export type ASRTabRequest = Scoped<
-  | { type: 'begin'; location: STTModelLocation }
+  | { type: 'begin'; location: STTModelLocation; language?: string[] }
   | { type: 'audio'; index: number; data: string }
   | { type: 'start' }
   | { type: 'cancel' }
@@ -31,7 +34,12 @@ export type ASRTabRequest = Scoped<
 
 /** Relayed by the background to the offscreen document. */
 export type ASRRelayRequest = Scoped<
-  | { type: 'run-begin'; tabId: number; location: STTModelLocation }
+  | {
+      type: 'run-begin'
+      tabId: number
+      location: STTModelLocation
+      language?: string[]
+    }
   | { type: 'run-audio'; index: number; data: string }
   | { type: 'run-start' }
   | { type: 'run-cancel' }

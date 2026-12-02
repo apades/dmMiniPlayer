@@ -80,6 +80,8 @@ export default abstract class ASRAudioProvider {
     subtitleManager: SubtitleManager
     location: STTModelLocation
     label: string
+    /** Forced languages. Omit or leave empty to let the model detect the language. */
+    language?: string[]
   }) {
     this.cancel()
     const taskId = uuid()
@@ -98,7 +100,11 @@ export default abstract class ASRAudioProvider {
       if (abort.signal.aborted) return
 
       this.listen(taskId, props.subtitleManager, props.label)
-      await this.send(taskId, { type: 'begin', location: props.location })
+      await this.send(taskId, {
+        type: 'begin',
+        location: props.location,
+        language: props.language,
+      })
       const slices = Math.ceil(audio.byteLength / ASR_AUDIO_SLICE_BYTES)
       for (let i = 0; i < slices; i++) {
         if (abort.signal.aborted) return
@@ -134,8 +140,10 @@ export default abstract class ASRAudioProvider {
     label: string,
   ) {
     this.unListen()
-    const chunkRows = new Map<number, SubtitleRow[]>()
-    let subtitleItem: SubtitleItem | null = null
+    const tracks = new Map<
+      string,
+      { item: SubtitleItem | null; chunks: Map<number, SubtitleRow[]> }
+    >()
 
     const onEvent = (event: ASREvent) => {
       switch (event.kind) {
@@ -143,19 +151,30 @@ export default abstract class ASRAudioProvider {
           this.setState({ status: 'running', progress: event.progress })
           return
         case 'chunkRows': {
-          chunkRows.set(event.chunk, event.rows)
-          const rows = [...chunkRows.entries()]
+          const key = event.language ?? ''
+          const track = tracks.get(key) ?? {
+            item: null,
+            chunks: new Map<number, SubtitleRow[]>(),
+          }
+          tracks.set(key, track)
+          track.chunks.set(event.chunk, event.rows)
+          const rows = [...track.chunks.entries()]
             .sort(([a], [b]) => a - b)
             .flatMap(([, list]) => list)
-          if (!subtitleItem) {
-            subtitleItem = subtitleManager.addASRSubtitle(label)
-            subtitleManager.setASRRows(subtitleItem, rows)
-            subtitleManager.useSubtitle(subtitleItem)
-            runInAction(() => {
-              subtitleManager.showSubtitle = true
-            })
+          const trackLabel = event.language
+            ? `${label} ${event.language}`
+            : label
+          if (!track.item) {
+            track.item = subtitleManager.addASRSubtitle(trackLabel)
+            subtitleManager.setASRRows(track.item, rows)
+            if (tracks.size === 1) {
+              subtitleManager.useSubtitle(track.item)
+              runInAction(() => {
+                subtitleManager.showSubtitle = true
+              })
+            }
           } else {
-            subtitleManager.setASRRows(subtitleItem, rows)
+            subtitleManager.setASRRows(track.item, rows)
           }
           return
         }

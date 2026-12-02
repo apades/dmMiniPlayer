@@ -39,6 +39,10 @@ export const manifest: chrome.runtime.ManifestV3 = {
     service_worker: 'background.js',
     type: 'module',
   },
+  // onnxruntime compiles WebAssembly in the offscreen document.
+  content_security_policy: {
+    extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'",
+  },
   content_scripts: [
     {
       js: ['entry-init-ext-config.js'],

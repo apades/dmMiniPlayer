@@ -1,6 +1,11 @@
 import vpContext from '@root/components/VideoPlayerV2/context'
 import type { ASRTaskState } from '@root/core/ASR/ASRAudioProvider'
 import {
+  ASR_LANGUAGE_AUTO,
+  ASR_LANGUAGES,
+  type AsrLanguage,
+} from '@root/core/ASR/language'
+import {
   STT_DOWNLOAD_SNAPSHOT,
   sttJobKey,
   STTUseType,
@@ -14,7 +19,14 @@ import { sttErrorText } from '@root/store/config/STT/sttErrorText'
 import { t } from '@root/utils/i18n'
 import classNames from 'classnames'
 import { observer } from 'mobx-react'
-import { FC, useContext, useEffect, useMemo, useState } from 'react'
+import {
+  type ChangeEvent,
+  FC,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react'
 
 const PLACEHOLDER = /\{(\w+)\}/g
 
@@ -93,6 +105,8 @@ const MenuSTT: FC = observer(() => {
     configStore.stt_local_enginSavePosition as STTLocalEngineSavePosition
   const location = useMemo(() => ({ engine, position }), [engine, position])
   const downloaded = useModelDownloaded(location)
+  const [auto, setAuto] = useState(true)
+  const [picked, setPicked] = useState<AsrLanguage[]>([])
 
   if (!asrAudioProvider) {
     return (
@@ -113,26 +127,51 @@ const MenuSTT: FC = observer(() => {
   const busy = asrAudioProvider.isBusy
   const status = stateText(state)
 
+  const onLanguageChange = (event: ChangeEvent<HTMLSelectElement>) => {
+    const values = [...event.target.selectedOptions].map(
+      (option) => option.value,
+    )
+    const languages = values.filter(
+      (value) => value !== ASR_LANGUAGE_AUTO,
+    ) as AsrLanguage[]
+    const pickedAuto = values.includes(ASR_LANGUAGE_AUTO)
+    if (pickedAuto && !auto) {
+      setAuto(true)
+      setPicked([])
+      return
+    }
+    if (languages.length === 0) {
+      setAuto(true)
+      setPicked([])
+      return
+    }
+    setAuto(false)
+    setPicked(languages)
+  }
+
   return (
-    <div className="flex-col gap-1 py-1">
-      {busy ? (
-        <div className={rowClass} onClick={() => asrAudioProvider.cancel()}>
-          {t('stt.asrCancel')}
-        </div>
-      ) : (
-        <div
-          className={rowClass}
-          onClick={() =>
-            void asrAudioProvider.start({
-              subtitleManager,
-              location,
-              label: t('stt.asrSubtitleLabel'),
-            })
-          }
-        >
-          {t('stt.asrStart')}
-        </div>
-      )}
+    <div className="flex-col px-2 py-1 gap-2 text-xs">
+      <select
+        multiple
+        size={8}
+        disabled={busy}
+        value={auto ? [ASR_LANGUAGE_AUTO] : picked}
+        onChange={onLanguageChange}
+        className="w-full bg-transparent border-[1px] border-gray-300 rounded-[4px] text-white"
+      >
+        <option value={ASR_LANGUAGE_AUTO} className="bg-transparent text-white">
+          {t('stt.asrAuto')}
+        </option>
+        {ASR_LANGUAGES.map((language) => (
+          <option
+            key={language}
+            value={language}
+            className="bg-transparent text-white"
+          >
+            {language}
+          </option>
+        ))}
+      </select>
       {!downloaded && !busy && (
         <div className="px-2 text-xs opacity-70 whitespace-normal">
           {t('stt.asrModelNotReady')}
@@ -146,6 +185,25 @@ const MenuSTT: FC = observer(() => {
           )}
         >
           {status}
+        </div>
+      )}
+      {busy ? (
+        <div className={rowClass} onClick={() => asrAudioProvider.cancel()}>
+          {t('stt.asrCancel')}
+        </div>
+      ) : (
+        <div
+          className={rowClass}
+          onClick={() =>
+            void asrAudioProvider.start({
+              subtitleManager,
+              location,
+              label: t('stt.asrSubtitleLabel'),
+              language: auto ? undefined : picked,
+            })
+          }
+        >
+          {t('stt.asrConfirm')}
         </div>
       )}
     </div>

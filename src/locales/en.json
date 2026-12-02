@@ -269,6 +269,8 @@
     "checking": "Checking model files…",
     "downloaded": "Model downloaded",
     "asrStart": "Transcribe audio to subtitles",
+    "asrAuto": "Auto",
+    "asrConfirm": "Confirm",
     "asrCancel": "Cancel",
     "asrUnsupported": "This site does not support audio transcription yet",
     "asrNeedLocal": "Choose Local under STT in settings and download the model first",
@@ -281,6 +283,7 @@
     "asrAligning": "Aligning timestamps {done}/{total}",
     "asrDone": "Transcription finished",
     "asrAlignFailed": "Timestamp alignment failed; subtitle times are estimates",
-    "asrSubtitleLabel": "AI subtitles"
+    "asrSubtitleLabel": "AI subtitles",
+    "asrLanguageUnsupported": "This transcription language is not supported"
   }
 }

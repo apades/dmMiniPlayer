@@ -7,6 +7,7 @@ import {
   type ASREvent,
   type ASRRelayRequest,
 } from '@root/core/ASR/protocol'
+import { resolveAsrLanguages, type AsrLanguage } from '@root/core/ASR/language'
 import { Qwen3AsrModel } from '@root/core/ASR/qwen3Asr'
 import {
   buildRows,
@@ -16,10 +17,12 @@ import {
 import type { STTCommandResult } from '@root/core/STT/protocol'
 import { openModelStore } from '@root/core/STT/modelStore'
 import type { STTModelLocation } from '@root/shared/STT'
+import { tryCatch } from '@root/utils'
 
 type Task = {
   tabId: number
   location: STTModelLocation
+  language?: string[]
   slices: Uint8Array[]
   abort: AbortController
 }
@@ -66,29 +69,46 @@ async function runTask(taskId: string, task: Task) {
     send({ kind: 'progress', progress: { stage: 'loadingModel', file } })
 
   const asr = await Qwen3AsrModel.load(store, location.engine, onLoading)
-  const texts: string[] = []
+  const forced = resolveAsrLanguages(task.language)
+  // One audio, so each selected language is its own forced pass. None means auto-detect.
+  const passLanguages: (AsrLanguage | undefined)[] = forced.length
+    ? forced
+    : [undefined]
+  const texts = new Map<string, string[]>()
+  const total = chunks.length * passLanguages.length
   try {
-    for (let i = 0; i < chunks.length; i++) {
-      throwIfAborted(signal)
-      const chunk = chunks[i]
-      const { text } = await asr.transcribe(chunk.samples, signal)
-      texts[i] = text
-      if (text) {
-        const words = estimateWordTimes(
-          splitAlignWords(text),
-          chunk.offset,
-          chunk.offset + chunk.duration,
-        )
+    let done = 0
+    for (const language of passLanguages) {
+      const key = language ?? ''
+      const list: string[] = []
+      texts.set(key, list)
+      for (let i = 0; i < chunks.length; i++) {
+        throwIfAborted(signal)
+        const chunk = chunks[i]
+        const { text } = await asr.transcribe(chunk.samples, {
+          language,
+          signal,
+        })
+        list[i] = text
+        if (text) {
+          const words = estimateWordTimes(
+            splitAlignWords(text),
+            chunk.offset,
+            chunk.offset + chunk.duration,
+          )
+          send({
+            kind: 'chunkRows',
+            chunk: i,
+            language,
+            rows: buildRows(text, words, `asr-${key || 'auto'}-${i}`),
+          })
+        }
+        done += 1
         send({
-          kind: 'chunkRows',
-          chunk: i,
-          rows: buildRows(text, words, `asr-${i}`),
+          kind: 'progress',
+          progress: { stage: 'transcribing', done, total },
         })
       }
-      send({
-        kind: 'progress',
-        progress: { stage: 'transcribing', done: i + 1, total: chunks.length },
-      })
     }
   } finally {
     await asr.release()
@@ -106,27 +126,33 @@ async function runTask(taskId: string, task: Task) {
     return
   }
   try {
-    for (let i = 0; i < chunks.length; i++) {
-      throwIfAborted(signal)
-      const chunk = chunks[i]
-      const text = texts[i]
-      if (text) {
-        const end = chunk.offset + chunk.duration
-        const words = (await aligner.align(chunk.samples, text)).map((w) => ({
-          text: w.text,
-          start: Math.min(chunk.offset + w.start, end),
-          end: Math.min(chunk.offset + w.end, end),
-        }))
+    let done = 0
+    for (const language of passLanguages) {
+      const list = texts.get(language ?? '') ?? []
+      for (let i = 0; i < chunks.length; i++) {
+        throwIfAborted(signal)
+        const chunk = chunks[i]
+        const text = list[i]
+        if (text) {
+          const end = chunk.offset + chunk.duration
+          const words = (await aligner.align(chunk.samples, text)).map((w) => ({
+            text: w.text,
+            start: Math.min(chunk.offset + w.start, end),
+            end: Math.min(chunk.offset + w.end, end),
+          }))
+          send({
+            kind: 'chunkRows',
+            chunk: i,
+            language,
+            rows: buildRows(text, words, `asr-${language ?? 'auto'}-${i}`),
+          })
+        }
+        done += 1
         send({
-          kind: 'chunkRows',
-          chunk: i,
-          rows: buildRows(text, words, `asr-${i}`),
+          kind: 'progress',
+          progress: { stage: 'aligning', done, total },
         })
       }
-      send({
-        kind: 'progress',
-        progress: { stage: 'aligning', done: i + 1, total: chunks.length },
-      })
     }
   } finally {
     await aligner.release()
@@ -159,6 +185,7 @@ function handle(msg: ASRRelayRequest) {
         task: {
           tabId: msg.tabId,
           location: msg.location,
+          language: msg.language,
           slices: [],
           abort: new AbortController(),
         },
@@ -199,4 +226,4 @@ function onMessage(
   }
 }
 
-chrome.runtime.onMessage.addListener(onMessage)
+tryCatch(() => chrome.runtime.onMessage.addListener(onMessage))

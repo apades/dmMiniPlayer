@@ -1,5 +1,6 @@
 import { ASR_FILE, asrStorePath, type STTEngine } from '@root/shared/STT'
 import type { ModelFileStore } from '../STT/modelStore'
+import { resolveAsrLanguage, type AsrLanguage } from './language'
 import { encoderOutputLength, logMelSpectrogram, N_MELS } from './mel'
 import { createSession, int64Tensor, ort } from './ort'
 import { fixRepetitions, stripLanguagePrefix } from './text'
@@ -137,11 +138,14 @@ export class Qwen3AsrModel {
     return new ort.Tensor('float32', out, [1, 1, hidden])
   }
 
-  /** `<|im_start|>system\n<|im_end|>\n<|im_start|>user\n<|audio_start|>…<|audio_end|><|im_end|>\n<|im_start|>assistant\n` */
-  private buildPrompt(audioTokens: number) {
+  /**
+   * `<|im_start|>system\n<|im_end|>\n<|im_start|>user\n<|audio_start|>…<|audio_end|><|im_end|>\n<|im_start|>assistant\n`
+   * A forced language appends `language {Name}<asr_text>`, matching Qwen3-ASR `_build_text_prompt`.
+   */
+  private buildPrompt(audioTokens: number, language?: AsrLanguage) {
     const st = this.config.special_tokens
     const { system, user, assistant, newline } = this.roleTokens
-    return [
+    const ids = [
       st.im_start_token_id,
       ...system,
       ...newline,
@@ -159,14 +163,25 @@ export class Qwen3AsrModel {
       ...assistant,
       ...newline,
     ]
+    if (language) {
+      ids.push(
+        ...this.tokenizer.encode(`language ${language}`),
+        st.asr_text_token_id,
+      )
+    }
+    return ids
   }
 
   async transcribe(
     samples: Float32Array,
-    signal?: AbortSignal,
+    options: { language?: string; signal?: AbortSignal } = {},
   ): Promise<AsrResult> {
+    const language = resolveAsrLanguage(options.language)
+    const signal = options.signal
     const mel = logMelSpectrogram(samples)
-    if (encoderOutputLength(mel.frames) === 0) return { language: '', text: '' }
+    if (encoderOutputLength(mel.frames) === 0) {
+      return { language: language ?? '', text: '' }
+    }
 
     const encoded = await this.encoder.run({
       mel: new ort.Tensor('float32', mel.data, [1, N_MELS, mel.frames]),
@@ -176,7 +191,7 @@ export class Qwen3AsrModel {
 
     const st = this.config.special_tokens
     const vocab = this.config.decoder.vocab_size
-    const prompt = this.buildPrompt(audioTokens)
+    const prompt = this.buildPrompt(audioTokens, language)
     const audioOffset = prompt.indexOf(st.audio_pad_token_id)
 
     const init = await this.decoderInit.run({
@@ -224,27 +239,38 @@ export class Qwen3AsrModel {
       values.dispose()
     }
 
-    return this.parseOutput(tokens)
+    return this.parseOutput(tokens, language)
   }
 
-  /** Output is `language <Name><asr_text><transcription><eos>`. */
-  private parseOutput(tokens: number[]): AsrResult {
+  /**
+   * Unforced output is `language <Name><asr_text><transcription><eos>`.
+   * A forced language is already in the prompt, so the decode is transcription text only.
+   */
+  private parseOutput(tokens: number[], language?: AsrLanguage): AsrResult {
     const st = this.config.special_tokens
     const eosReached = st.eos_token_ids.includes(tokens[tokens.length - 1])
     const body = eosReached ? tokens.slice(0, -1) : tokens
+    if (language) {
+      const sep = body.indexOf(st.asr_text_token_id)
+      const textTokens = sep === -1 ? body : body.slice(sep + 1)
+      return {
+        language,
+        text: fixRepetitions(this.tokenizer.decode(textTokens)).trim(),
+      }
+    }
     const sep = body.indexOf(st.asr_text_token_id)
     if (sep === -1) {
       // A finished output without <asr_text> is int4 noise on non-speech audio.
       if (eosReached) return { language: '', text: '' }
       return stripLanguagePrefix(fixRepetitions(this.tokenizer.decode(body)))
     }
-    const language = stripLanguagePrefix(
+    const detected = stripLanguagePrefix(
       this.tokenizer.decode(body.slice(0, sep)),
     ).language
     const text = fixRepetitions(
       this.tokenizer.decode(body.slice(sep + 1)),
     ).trim()
-    return { language, text }
+    return { language: detected, text }
   }
 
   async release() {

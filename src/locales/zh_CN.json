@@ -269,6 +269,8 @@
     "checking": "正在检查模型文件…",
     "downloaded": "模型已下载",
     "asrStart": "下载音频转字幕",
+    "asrAuto": "自动",
+    "asrConfirm": "确定",
     "asrCancel": "取消",
     "asrUnsupported": "当前网站还不支持下载音频转字幕",
     "asrNeedLocal": "请先在设置的 STT 里选择 Local 并下载模型",
@@ -281,6 +283,7 @@
     "asrAligning": "对齐时间轴 {done}/{total}",
     "asrDone": "识别完成",
     "asrAlignFailed": "时间轴对齐失败，字幕时间为估算值",
-    "asrSubtitleLabel": "AI 字幕"
+    "asrSubtitleLabel": "AI 字幕",
+    "asrLanguageUnsupported": "不支持这个识别语言"
   }
 }

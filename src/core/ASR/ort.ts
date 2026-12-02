@@ -1,3 +1,4 @@
+import { logBox } from '@root/utils/logbox'
 import * as ort from 'onnxruntime-web/webgpu'
 
 export { ort }
@@ -5,14 +6,17 @@ export { ort }
 let configured = false
 let webgpu: Promise<boolean> | null = null
 
+const console = logBox('ort')
 /** The wasm binary is emitted next to the bundle by the import.meta.url esbuild plugin. */
 function configure() {
   if (configured) return
   configured = true
   // Threads need SharedArrayBuffer, which extension pages only get when cross-origin isolated.
-  ort.env.wasm.numThreads = globalThis.crossOriginIsolated
+  const numThreads = /* globalThis.crossOriginIsolated */ true
     ? Math.min(4, navigator.hardwareConcurrency || 1)
     : 1
+  console.log('numThreads', numThreads)
+  ort.env.wasm.numThreads = numThreads
 }
 
 export function hasWebGPU() {
@@ -41,8 +45,11 @@ export async function createSession(
 ) {
   configure()
   const useGpu = await hasWebGPU()
+  const executionProviders = useGpu ? ['webgpu'] : ['wasm']
+  console.log('executionProviders', executionProviders)
+
   const session = await ort.InferenceSession.create(model, {
-    executionProviders: [useGpu ? 'webgpu' : 'wasm'],
+    executionProviders,
     graphOptimizationLevel: 'all',
     externalData: options.externalData,
     preferredOutputLocation:

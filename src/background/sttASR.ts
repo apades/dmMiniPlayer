@@ -15,7 +15,13 @@ function toRelay(msg: ASRTabRequest, tabId: number): ASRRelayRequest {
   const base = { scope: msg.scope, taskId: msg.taskId }
   switch (msg.type) {
     case 'begin':
-      return { ...base, type: 'run-begin', tabId, location: msg.location }
+      return {
+        ...base,
+        type: 'run-begin',
+        tabId,
+        location: msg.location,
+        language: msg.language,
+      }
     case 'audio':
       return { ...base, type: 'run-audio', index: msg.index, data: msg.data }
     case 'start':
