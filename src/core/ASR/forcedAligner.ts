@@ -25,7 +25,7 @@ export class Qwen3ForcedAligner {
   ) {
     onLoading(ALIGNER_FILE.model)
     const model = await store.read(alignerStorePath(ALIGNER_FILE.model))
-    const { session } = await createSession(new Uint8Array(model))
+    const { session } = await createSession(model)
     return new Qwen3ForcedAligner(session, tokenizer)
   }
 

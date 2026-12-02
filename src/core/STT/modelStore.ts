@@ -16,9 +16,56 @@ export type ModelFileStore = {
   /** Record a finished file. Cache mode keeps this beside the body. */
   commit(path: string, size: number): Promise<void>
   drop(path: string): Promise<void>
-  read(path: string): Promise<ArrayBuffer>
+  read(path: string): Promise<Uint8Array>
   /** Move files left at the folder root into each model's subdirectory. */
   adoptLayout?(files: STTModelFile[]): Promise<void>
+}
+
+const WASM_PAGE = 65536
+const MAX_WASM_PAGES = 65536
+/** Blob.arrayBuffer() rejects at 2GiB. Each slice stays under that. */
+const READ_CHUNK = 512 * 1024 * 1024
+const TWO_GIB = 0x80000000
+
+/**
+ * Files at or above 2GiB cannot become one ArrayBuffer. Allocate a wasm memory
+ * (up to 4GiB) and fill it from slices so ORT can still subarray the weights.
+ */
+function allocateBytes(size: number) {
+  try {
+    return new Uint8Array(size)
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error
+  }
+  const pages = Math.ceil(size / WASM_PAGE)
+  if (pages > MAX_WASM_PAGES) throw new Error(`MODEL_FILE_TOO_LARGE ${size}`)
+  try {
+    const memory = new WebAssembly.Memory({ initial: pages, maximum: pages })
+    return new Uint8Array(memory.buffer, 0, size)
+  } catch (error) {
+    if (error instanceof RangeError) throw new Error(`MODEL_FILE_TOO_LARGE ${size}`)
+    throw error
+  }
+}
+
+async function readBlob(blob: Blob) {
+  const size = blob.size
+  if (size < TWO_GIB) {
+    try {
+      return new Uint8Array(await blob.arrayBuffer())
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error
+    }
+  }
+  const bytes = allocateBytes(size)
+  for (let offset = 0; offset < size; offset += READ_CHUNK) {
+    const end = Math.min(size, offset + READ_CHUNK)
+    bytes.set(
+      new Uint8Array(await blob.slice(offset, end).arrayBuffer()),
+      offset,
+    )
+  }
+  return bytes
 }
 
 function cacheUrls(path: string) {
@@ -74,7 +121,7 @@ function createCacheStore(): ModelFileStore {
       const cache = await open()
       const res = await cache.match(cacheUrls(path).file)
       if (!res) throw new Error(`MODEL_FILE_MISSING ${path}`)
-      return res.arrayBuffer()
+      return readBlob(await res.blob())
     },
   }
 }
@@ -169,11 +216,13 @@ function createFsStore(root: FileSystemDirectoryHandle): ModelFileStore {
       }
     },
     async read(path) {
+      let file: File
       try {
-        return await (await getFsFile(root, path)).arrayBuffer()
+        file = await getFsFile(root, path)
       } catch {
         throw new Error(`MODEL_FILE_MISSING ${path}`)
       }
+      return readBlob(file)
     },
   }
 }

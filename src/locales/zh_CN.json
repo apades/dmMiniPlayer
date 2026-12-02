@@ -275,6 +275,7 @@
     "asrUnsupported": "当前网站还不支持下载音频转字幕",
     "asrNeedLocal": "请先在设置的 STT 里选择 Local 并下载模型",
     "asrModelNotReady": "模型可能还没下载完整，可以先到设置里下载",
+    "asrModelTooLarge": "模型文件超过浏览器能一次加载的大小",
     "asrDownloadingAudio": "下载音频中 {percent}%",
     "asrUploadingAudio": "传输音频中 {percent}%",
     "asrDecoding": "解码音频中…",

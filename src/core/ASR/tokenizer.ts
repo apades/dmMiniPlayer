@@ -52,7 +52,7 @@ export class Qwen3Tokenizer {
     }
   }
 
-  static async fromBuffer(buffer: ArrayBuffer) {
+  static async fromBuffer(buffer: BufferSource) {
     return new Qwen3Tokenizer(JSON.parse(decoder.decode(buffer)))
   }
 

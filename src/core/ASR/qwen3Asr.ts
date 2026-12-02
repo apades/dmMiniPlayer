@@ -93,27 +93,35 @@ export class Qwen3AsrModel {
     )
 
     const { session: encoder } = await createSession(
-      new Uint8Array(await read(ASR_FILE.encoder)),
+      await read(ASR_FILE.encoder),
     )
 
     // Both decoder graphs reference the same external weights file by name.
-    const weights = new Uint8Array(await read(ASR_FILE.decoderWeights))
+    const weights = await read(ASR_FILE.decoderWeights)
     const externalData = [{ path: ASR_FILE.decoderWeights, data: weights }]
     const kvOutputs = ['present_keys', 'present_values']
     const { session: decoderInit } = await createSession(
-      new Uint8Array(await read(ASR_FILE.decoderInit)),
+      await read(ASR_FILE.decoderInit),
       { externalData, gpuOutputs: kvOutputs },
     )
     const { session: decoderStep } = await createSession(
-      new Uint8Array(await read(ASR_FILE.decoderStep)),
+      await read(ASR_FILE.decoderStep),
       { externalData, gpuOutputs: kvOutputs },
     )
 
     const embedBuffer = await read(ASR_FILE.embedTokens)
     const embedTokens =
       config.embed_tokens_dtype === 'float32'
-        ? new Float32Array(embedBuffer)
-        : new Uint16Array(embedBuffer)
+        ? new Float32Array(
+            embedBuffer.buffer,
+            embedBuffer.byteOffset,
+            embedBuffer.byteLength / Float32Array.BYTES_PER_ELEMENT,
+          )
+        : new Uint16Array(
+            embedBuffer.buffer,
+            embedBuffer.byteOffset,
+            embedBuffer.byteLength / Uint16Array.BYTES_PER_ELEMENT,
+          )
 
     return new Qwen3AsrModel(
       config,
