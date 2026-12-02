@@ -7,7 +7,7 @@ let logBoxMap: {
     disable?: boolean
   }
 } = {}
-window.logBoxMap = logBoxMap
+;(globalThis as unknown as Window).logBoxMap = logBoxMap
 od(logBoxMap, 'disableList', {
   get() {
     let arr: string[] = []
@@ -37,7 +37,7 @@ let logBoxLogs: {
 } & {
   getLogs?(types?: string[]): void
 } = {}
-window.logBoxLogs = logBoxLogs
+;(globalThis as unknown as Window).logBoxLogs = logBoxLogs
 od(logBoxLogs, 'getLogs', {
   enumerable: false,
 })
@@ -97,4 +97,4 @@ logBox.disable = function (keys: string[] | string) {
   })
 }
 
-window.logBoxDisable = logBox.disable
+;(globalThis as unknown as Window).logBoxDisable = logBox.disable
