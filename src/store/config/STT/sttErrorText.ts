@@ -9,6 +9,7 @@ export function sttErrorText(code?: string) {
   if (code === 'NO_DIR') return t('stt.needFolder')
   if (code === 'NO_DIR_PERMISSION') return t('stt.noDirPermission')
   if (code === 'INTERRUPTED') return t('stt.interrupted')
+  if (code === 'YOUTUBE_NO_AUDIO') return t('stt.asrNoAudio')
   if (MODEL_FILE_MISSING.test(code)) return t('stt.asrModelNotReady') + code
   if (MODEL_FILE_TOO_LARGE.test(code)) return t('stt.asrModelTooLarge') + code
   if (LANGUAGE_UNSUPPORTED.test(code))

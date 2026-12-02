@@ -273,6 +273,7 @@
     "asrConfirm": "Confirm",
     "asrCancel": "Cancel",
     "asrUnsupported": "This site does not support audio transcription yet",
+    "asrNoAudio": "No downloadable audio track",
     "asrNeedLocal": "Choose Local under STT in settings and download the model first",
     "asrModelNotReady": "The model may not be fully downloaded yet; download it in settings",
     "asrModelTooLarge": "This model file is larger than the browser can load at once",
