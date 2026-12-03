@@ -2,12 +2,23 @@ import type {
   SubtitleItem,
   SubtitleRow,
 } from '@root/core/SubtitleManager/types'
+import isDev from '@root/shared/isDev'
 import { dq, onceCall } from '@root/utils'
 
 type YtPlayer = HTMLElement & {
   getVideoData?: () => { video_id?: string }
 }
-
+type YtCaptionTracks = {
+  baseUrl: string
+  name: {
+    simpleText: string
+  }
+  vssId: string
+  languageCode: string
+  rtl: boolean
+  isTranslatable: boolean
+  trackName: string
+}
 /** location.href is still the previous watch page when videoSrcChanged fires. */
 export function getPlayingVideoId(video?: HTMLVideoElement | null) {
   const player = (video?.closest('#movie_player') ??
@@ -34,6 +45,12 @@ export async function getVideoInfo(video?: HTMLVideoElement | null) {
     )
   }
 }
+
+export const getVideoSubtitlesInfoFromHtml = onceCall(async () => {
+  const videoInfo = await getVideoInfo()
+  return (videoInfo?.captions?.playerCaptionsTracklistRenderer?.captionTracks ??
+    []) as YtCaptionTracks[]
+})
 
 export async function getSubtitles(
   video?: HTMLVideoElement | null,
@@ -96,4 +113,12 @@ export async function getSubtitle(subtitleUrl: string): Promise<SubtitleRow[]> {
       id: i + '',
     }
   })
+}
+
+if (isDev) {
+  window.$utils = {}
+  window.$utils.getVideoInfo = getVideoInfo
+  window.$utils.getVideoSubtitlesInfo = getVideoSubtitlesInfo
+  window.$utils.getSubtitles = getSubtitles
+  window.$utils.getSubtitle = getSubtitle
 }

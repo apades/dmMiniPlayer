@@ -47,7 +47,7 @@ export default class YoutubeSubtitleManager extends SubtitleDomCaptureManager {
         targetEls: [
           {
             container: '.ytp-caption-window-container',
-            el: '.caption-window.ytp-caption-window-bottom',
+            el: '.caption-window.ytp-caption-window-bottom .caption-visual-line',
           },
         ],
       },

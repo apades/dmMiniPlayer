@@ -115,25 +115,33 @@ export default abstract class SubtitleDomCaptureManager extends SubtitleManager 
       // const container = node.container ? dq1(node.container) : el?.parentElement
       console.log('container', container)
       if (!container) throw Error('subtitle dom container not found')
-      let preRow: SubtitleRow | undefined
+      let preRows: SubtitleRow[] = []
       const observer = new MutationObserver((list) => {
         const tar = list[0].target as HTMLElement
-        const el = node.el ? (dq1(node.el, container) ?? container) : container
+        const els = node.el
+          ? (dq(node.el, container) ?? [container])
+          : [container]
         // console.log('update', el, el.textContent)
-        preRow && this.emit('row-leave', preRow)
-
-        const text = (el.textContent ?? '').trim()
-        if (!text) return
-
-        const nowRow: SubtitleRow = {
-          startTime: this.video?.currentTime ?? 0,
-          endTime: 999999,
-          id: new Date().getTime() + '',
-          text,
-          htmlText: text,
+        if (preRows?.length) {
+          preRows.forEach((row) => {
+            this.emit('row-leave', row)
+          })
+          preRows = []
         }
-        preRow = nowRow
-        this.emit('row-enter', nowRow)
+
+        els.forEach((el, i) => {
+          const text = (el.textContent ?? '').trim()
+          if (!text) return
+          const nowRow: SubtitleRow = {
+            startTime: this.video?.currentTime ?? 0,
+            endTime: 999999,
+            id: new Date().getTime() + '-' + i,
+            text,
+            htmlText: text,
+          }
+          preRows?.push(nowRow)
+          this.emit('row-enter', nowRow)
+        })
       })
       observer.observe(container, { childList: true, subtree: true })
 
