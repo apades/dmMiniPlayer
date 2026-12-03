@@ -31,3 +31,13 @@ export const LOCALE = key<Language>('LOCALE')
 export const DANMAKU_VISIBLE = key<boolean>('DANMAKU_VISIBLE')
 
 export const NEED_RELOAD = key<boolean>('NEED_RELOAD')
+
+/** Display name of the user-picked model folder. The handle itself lives in IndexedDB. */
+export const STT_LOCAL_FS_DIR = key<{ name: string; updatedAt?: number }>(
+  'STT_LOCAL_FS_DIR',
+)
+
+export const GET_WEB_QUERY_SUBTITLE_CONFIG = (host = location.host) =>
+  key<{
+    selector: string
+  }>(`WEBQ_SUBTITLE_CONF_${host}`)

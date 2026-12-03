@@ -14,6 +14,15 @@ export type ElementPickerOptions = {
    * @default false
    */
   observerAllDomChange?: boolean
+  /**
+   * Target document for overlay, panel, and querying.
+   * @default document
+   */
+  document?: Document
+  /**
+   * @default true
+   */
+  showPanel?: boolean
 }
 
 export type FeatureKind = 'tag' | 'class' | 'attr'

@@ -97,6 +97,7 @@
     "subtitleFontWeight": "フォント幅",
     "subtitleFontOpacity": "フォントの透明度",
     "subtitleFontFamily": "フォント",
+    "subtitleOriginTextFontSizeScaleInDoubleMode": "元のフォントサイズ（バイリンガル字幕）",
     "subtitleAutoSizeDesc": "弾幕の[ダイナミックフォントサイズ]と同じ",
     "floatButton": "フローティング ボタン",
     "floatButtonPos": "位置",
@@ -201,7 +202,8 @@
   },
   "vp": {
     "speed": "倍速 >>",
-    "addNewSubtitle": "新しい字幕を追加",
+    "addNewSubtitle": "ファイルから字幕を読み込む",
+    "captureWebSubtitle": "ウェブ字幕をキャプチャ",
     "subtitleSupport": ".srt .ass をサポート",
     "playList": "プレイリスト",
     "recommendedList": "推奨リスト",
@@ -220,6 +222,16 @@
     "danmakuLoad": "danmakuロードエラー、再びプレーヤーまたはログインWebサイトを試してみてください",
     "subtitleLoad": "サブタイトルの負荷エラー、プレーヤーの再開またはログインWebサイトを試してみてください",
     "translateFail": "失敗を翻訳します"
+  },
+  "subtitleDomQueryDialog": {
+    "mode": {
+      "auto": "自動検出",
+      "userInput": "手動入力"
+    },
+    "tips": {
+      "auto": "元のページのプレーヤーで字幕をオンにすると、プログラムが字幕要素の自動検出を試みます",
+      "userInput": "元のページで字幕要素をクリックすると、プログラムがキャプチャ用の特徴文字列を生成します"
+    }
   },
   "subtitleTranslate": {
     "single": "シングル",

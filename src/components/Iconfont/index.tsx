@@ -63,6 +63,60 @@ const svgMap = {
       <path d="M106.666667 202.678857C106.666667 185.002667 121.002667 170.666667 138.678857 170.666667h746.666667c17.65181 0 31.98781 14.336 31.987809 32.01219v618.642286c0 17.67619-14.336 32.01219-32.01219 32.01219H138.703238a31.98781 31.98781 0 0 1-32.01219-32.01219V202.703238z m58.660571 591.969524H858.697143V229.351619H165.302857v565.345524z"></path>
     </svg>
   ),
+  lasso: (
+    <svg viewBox="0 0 24 24">
+      <path d="M0 0h24v24H0z" fill="none" />
+      <g
+        fill="none"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="2"
+      >
+        <path d="M3.704 14.467a10 8 0 1 1 3.115 2.375M7 22a5 5 0 0 1-2-3.994" />
+        <circle cx="5" cy="16" r="2" />
+      </g>
+    </svg>
+  ),
+  lasso_add: (
+    <svg viewBox="0 0 24 24">
+      <defs>
+        <mask id="lasso-plus-cutout">
+          <rect width="24" height="24" fill="currentColor" />
+          <g
+            fill="none"
+            stroke="black"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="5"
+          >
+            <path d="M17.5 13.5v8M13.5 17.5h8" />
+          </g>
+        </mask>
+      </defs>
+      <path d="M0 0h24v24H0z" fill="none" />
+      <g
+        fill="none"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="2"
+        mask="url(#lasso-plus-cutout)"
+      >
+        <path d="M3.704 14.467a10 8 0 1 1 3.115 2.375M7 22a5 5 0 0 1-2-3.994" />
+        <circle cx="5" cy="16" r="2" />
+      </g>
+      <g
+        fill="none"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.5"
+      >
+        <path d="M17.5 13.5v8M13.5 17.5h8" />
+      </g>
+    </svg>
+  ),
 } as const
 
 function withPortal<T>(
@@ -86,7 +140,7 @@ type Props = React.DetailedHTMLProps<
   size?: CSSProperties['fontSize']
 }
 
-const Iconfont: FC<Props> = (props, ref) => {
+const Iconfont: FC<Props> = (props) => {
   return (
     <svg
       width="1em"

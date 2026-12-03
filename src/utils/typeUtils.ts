@@ -1,21 +1,25 @@
 export type RequiredLiteralKeys<T> = keyof {
-  [K in keyof T as string extends K
-    ? never
-    : number extends K
+  [
+    K in keyof T as string extends K
       ? never
-      : object extends Pick<T, K>
+      : number extends K
         ? never
-        : K]: 0
+        : object extends Pick<T, K>
+          ? never
+          : K
+  ]: 0
 }
 
 export type OptionalLiteralKeys<T> = keyof {
-  [K in keyof T as string extends K
-    ? never
-    : number extends K
+  [
+    K in keyof T as string extends K
       ? never
-      : object extends Pick<T, K>
-        ? K
-        : never]: 0
+      : number extends K
+        ? never
+        : object extends Pick<T, K>
+          ? K
+          : never
+  ]: 0
 }
 
 export type IndexKeys<T> = string extends keyof T
@@ -58,3 +62,15 @@ export type PartialIncludes<
 export type Omit<T, K extends keyof T> = Pick<T, Exclude<keyof T, K>>
 
 export type Nullable<T> = T | null | undefined
+
+type Concat<
+  K extends string,
+  P extends string,
+> = `${K}${'' extends P ? '' : '.'}${P}`
+
+export type DeepKeys<T> =
+  T extends Record<string, unknown>
+    ? {
+        [K in keyof T]-?: `${K & string}` | Concat<K & string, DeepKeys<T[K]>>
+      }[keyof T]
+    : ''

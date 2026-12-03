@@ -44,8 +44,7 @@ export function getBrowserLocalStorage<
     .then(
       ({ [key as any]: val }) =>
         val as
-          | (T extends string & { __key: any } ? T['__key'] : any)
-          | undefined,
+          (T extends string & { __key: any } ? T['__key'] : any) | undefined,
     )
 }
 
@@ -89,7 +88,18 @@ export function getBrowserSyncStorage<
     .then(
       ({ [key as any]: val }) =>
         val as
-          | (T extends string & { __key: any } ? T['__key'] : any)
-          | undefined,
+          (T extends string & { __key: any } ? T['__key'] : any) | undefined,
     )
+}
+
+export function removeBrowserSyncStorage<
+  T extends (string & { __key: any }) | string,
+>(key: T) {
+  return Browser.storage.sync.remove(key)
+}
+
+export function removeBrowserLocalStorage<
+  T extends (string & { __key: any }) | string,
+>(key: T) {
+  return Browser.storage.local.remove(key)
 }

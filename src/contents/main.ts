@@ -1,5 +1,10 @@
 import API_bilibili from '@root/api/bilibili'
 import { PlayerEvent } from '@root/core/event'
+import {
+  getSubtitleFromAutoDomQuery,
+  getSubtitleTextsFromDom,
+  monitorSubtitleChanges,
+} from '@root/core/SubtitleManager/getSubtitleFromDomQuery'
 import { WebProvider } from '@root/core/WebProvider'
 import isDev from '@root/shared/isDev'
 import isTop from '@root/shared/isTop'
@@ -504,3 +509,7 @@ function main() {
 if (isDev) {
   window.API_bilibili = API_bilibili
 }
+
+window.getSubtitleFromAutoDomQuery = getSubtitleFromAutoDomQuery
+window.getSubtitleTextsFromDom = getSubtitleTextsFromDom
+window.monitorSubtitleChanges = monitorSubtitleChanges

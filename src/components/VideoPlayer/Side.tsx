@@ -143,6 +143,7 @@ const VideoPlayerSideInner: FC<Props> = observer((props) => {
 })
 
 const CoverTitleItem: FC<VideoItem> = (data) => {
+  // @tailwind
   const infoSharedClass = `absolute px-[2px] py-[1px] bg-[#0005] rounded-[4px]`
   return (
     <>

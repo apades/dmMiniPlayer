@@ -103,6 +103,7 @@
     "subtitleFontWeight": "Font weight",
     "subtitleFontOpacity": "Font opacity",
     "subtitleFontFamily": "Font",
+    "subtitleOriginTextFontSizeScaleInDoubleMode": "Original font size (bilingual subtitle)",
     "subtitleAutoSizeDesc": "Same as danmaku's [Dynamic font size]",
     "floatButton": "Float button",
     "floatButtonPos": "Position",
@@ -207,7 +208,8 @@
   },
   "vp": {
     "speed": "Speed >>",
-    "addNewSubtitle": "Add new subtitle",
+    "addNewSubtitle": "Load subtitle from file",
+    "captureWebSubtitle": "Capture web subtitle",
     "subtitleSupport": "Support .srt .ass",
     "playList": "Play list",
     "recommendedList": "Recommended list",
@@ -230,6 +232,16 @@
     "subtitleLoad": "Subtitle load error, please try reopen player or login website",
     "translateFail": "Translate fail"
   },
+  "subtitleDomQueryDialog": {
+    "mode": {
+      "auto": "Auto detect",
+      "userInput": "Manual input"
+    },
+    "tips": {
+      "auto": "Turn on subtitles in the original page player so the program can try to capture the subtitle element automatically",
+      "userInput": "Click the subtitle element on the original page, and the program will generate a capture selector"
+    }
+  },
   "subtitleTranslate": {
     "single": "Single",
     "double": "Double",
@@ -241,5 +253,39 @@
   },
   "hidden": "Hidden",
   "hover": "Hover",
-  "click": "Click"
+  "click": "Click",
+  "stt": {
+    "startDownload": "Start download",
+    "stopDownload": "Stop download",
+    "pickFolder": "Choose folder",
+    "pickedFolder": "Selected",
+    "needFolder": "Choose a folder first",
+    "pickInWindow": "Use the button in the popup to choose a folder for the model files",
+    "noDirPicker": "This page cannot open a folder picker",
+    "noDirPermission": "Access to this folder needs to be granted",
+    "grantFolder": "Grant folder access",
+    "grantInWindow": "Click the button, then choose \"Allow on every visit\" in the browser prompt. Otherwise access is lost when this window closes",
+    "interrupted": "Download was interrupted. You can start again",
+    "checking": "Checking model files…",
+    "downloaded": "Model downloaded",
+    "asrStart": "Transcribe audio to subtitles",
+    "asrAuto": "Auto",
+    "asrConfirm": "Confirm",
+    "asrCancel": "Cancel",
+    "asrUnsupported": "This site does not support audio transcription yet",
+    "asrNoAudio": "No downloadable audio track",
+    "asrNeedLocal": "Choose Local under STT in settings and download the model first",
+    "asrModelNotReady": "The model may not be fully downloaded yet; download it in settings",
+    "asrModelTooLarge": "This model file is larger than the browser can load at once",
+    "asrDownloadingAudio": "Downloading audio {percent}%",
+    "asrUploadingAudio": "Sending audio {percent}%",
+    "asrDecoding": "Decoding audio…",
+    "asrLoadingModel": "Loading model {file}…",
+    "asrTranscribing": "Transcribing {done}/{total}",
+    "asrAligning": "Aligning timestamps {done}/{total}",
+    "asrDone": "Transcription finished",
+    "asrAlignFailed": "Timestamp alignment failed; subtitle times are estimates",
+    "asrSubtitleLabel": "AI subtitles",
+    "asrLanguageUnsupported": "This transcription language is not supported"
+  }
 }

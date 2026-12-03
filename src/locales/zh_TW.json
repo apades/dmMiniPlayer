@@ -103,6 +103,7 @@
     "subtitleFontWeight": "字型寬度",
     "subtitleFontOpacity": "字體透明化",
     "subtitleFontFamily": "字體",
+    "subtitleOriginTextFontSizeScaleInDoubleMode": "原始字體大小（雙語字幕）",
     "subtitleAutoSizeDesc": "與彈幕的[動態字體大小]相同",
     "floatButton": "浮動按鈕",
     "floatButtonPos": "位置",
@@ -207,7 +208,8 @@
   },
   "vp": {
     "speed": "倍速中 >>",
-    "addNewSubtitle": "新增新的字幕",
+    "addNewSubtitle": "從檔案載入字幕",
+    "captureWebSubtitle": "擷取網頁字幕",
     "subtitleSupport": "支援 .srt .ass",
     "playList": "播放清單",
     "recommendedList": "推薦清單",
@@ -229,6 +231,16 @@
     "switchHtmlDanmaku": "切換html監聽",
     "subtitleLoad": "字幕負載錯誤，請嘗試重新打開播放器或登錄網站",
     "translateFail": "翻譯失敗"
+  },
+  "subtitleDomQueryDialog": {
+    "mode": {
+      "auto": "自動偵測",
+      "userInput": "手動輸入"
+    },
+    "tips": {
+      "auto": "在原網頁的播放器中開啟字幕，即可讓程式嘗試自動捕捉字幕元素",
+      "userInput": "可以在原網頁中點擊字幕元素，由程式產生捕獲元素特徵字串"
+    }
   },
   "subtitleTranslate": {
     "single": "單行",

@@ -33,6 +33,7 @@ class NetflixSubtitle extends SubtitleManager {
           return {
             label: `${track.displayName}${isCC ? ' (CC)' : ''}`,
             value: `${track.bcp47}${isCC ? '[cc]' : ''}`,
+            from: 'api',
           }
         })
     })

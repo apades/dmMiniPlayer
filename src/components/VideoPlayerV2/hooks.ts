@@ -1,5 +1,11 @@
-import { useContext, useEffect } from 'react'
-import { isDocPIP, minmax, ownerWindow } from '@root/utils'
+import { useContext, useEffect, useState } from 'react'
+import {
+  isDocPIP,
+  minmax,
+  onceCallWithMap,
+  ownerWindow,
+  tryCatch,
+} from '@root/utils'
 import configStore from '@root/store/config'
 import { PlayerEvent } from '@root/core/event'
 import useTargetEventListener from '@root/hook/useTargetEventListener'
@@ -196,4 +202,37 @@ export const useWebVideoEventsInit = () => {
     () => eventBus.emit(PlayerEvent.seeking),
     webVideo,
   )
+}
+
+export const useAudioContext = () => {
+  const [audioContext] = useState<AudioContext>(() => {
+    if (!window.audioContext) {
+      window.audioContext = new AudioContext()
+    }
+
+    return window.audioContext
+  })
+
+  return audioContext
+}
+
+export const getMediaSource = onceCallWithMap(
+  (audioContext: AudioContext, videoEl: HTMLVideoElement) => {
+    const source = audioContext.createMediaElementSource(videoEl)
+    return source
+  },
+)
+
+export const useWebSpeechRecognition = (bcp47Lang: string) => {
+  const [recognition] = useState<SpeechRecognition>(() => {
+    const getSpeechRecognition = () => {
+      if (window.webkitSpeechRecognition)
+        return new window.webkitSpeechRecognition()
+      return new window.SpeechRecognition()
+    }
+
+    const recognition = getSpeechRecognition()
+    return recognition
+  })
+  return recognition
 }
