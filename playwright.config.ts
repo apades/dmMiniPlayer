@@ -5,11 +5,8 @@ import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
   testDir: '.',
-  testMatch: [
-    'e2e/**/*.spec.ts',
-    'e2e/**/*.test.ts',
-    // 'packages/element-picker/e2e/**/*.spec.ts',
-  ],
+  testMatch: ['e2e/**/*.spec.ts', 'e2e/**/*.test.ts'],
+  testIgnore: '**/packages/element-picker/e2e/**',
   retries: 2,
   use: {
     headless: false,

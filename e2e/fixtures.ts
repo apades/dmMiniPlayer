@@ -31,7 +31,11 @@ export const test = base.extend<{
     }
 
     const testDirName = sanitizeTitle(testInfo.title)
-    const videoDir = path.resolve(__dirname, '../videos', testDirName)
+    const videoDir = path.resolve(
+      path.dirname(fileURLToPath(import.meta.url)),
+      '../videos',
+      testDirName,
+    )
 
     const context = await chromium.launchPersistentContext('', {
       headless: false,
