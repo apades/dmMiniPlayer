@@ -29,7 +29,8 @@
     "translate": "tsx ./scripts/auto-translate.ts",
     "eslint": "npx eslint",
     "update-deps": "pnpm update --depth Infinity",
-    "auto-use-node": "sh ./scripts/nvm-auto-use.sh"
+    "auto-use-node": "sh ./scripts/nvm-auto-use.sh",
+    "test": "playwright test"
   },
   "devDependencies": {
     "@apad/env-tools": "^1.0.6",
