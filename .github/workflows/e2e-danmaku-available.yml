@@ -19,12 +19,22 @@ jobs:
         with:
           node-version: 24
           cache: 'pnpm'
+      - name: Cache Google Chrome
+        uses: actions/cache@v4
+        with:
+          path: /opt/hostedtoolcache/setup-chrome
+          key: setup-chrome-${{ runner.os }}-142
       - name: Install Google Chrome 142
         uses: browser-actions/setup-chrome@v2
         with:
           chrome-version: 142
           install-dependencies: true
       - run: pnpm i
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ms-playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: npx playwright install --with-deps
       - run: pnpm build
       - run: pnpm archive build.zip
