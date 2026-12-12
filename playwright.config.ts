@@ -11,6 +11,10 @@ export default defineConfig({
     'packages/element-picker/e2e/**/*.spec.ts',
   ],
   retries: 2,
+  use: {
+    headless: false,
+    video: 'on',
+  },
   // webServer: {
   //   command: 'npm run dev',
   //   // start e2e test after the Vite server is fully prepared
