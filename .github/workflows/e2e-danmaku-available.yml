@@ -1,0 +1,37 @@
+name: e2e-danmaku-available
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+          run_install: false
+      - name: Install node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'pnpm'
+      - name: Install Google Chrome 142
+        uses: browser-actions/setup-chrome@v2
+        with:
+          chrome-version: 142
+          install-dependencies: true
+      - run: pnpm i
+      - run: npx playwright install --with-deps
+      - run: pnpm build
+      - run: pnpm archive build.zip
+      - run: xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" pnpm test
+      - name: upload video
+        uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: videos/
+          retention-days: 3

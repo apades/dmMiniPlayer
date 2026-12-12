@@ -18,16 +18,42 @@ export const test = base.extend<{
   context: BrowserContext
   extensionId: string
 }>({
-  context: async ({ headless, browser }, use) => {
+  context: async ({ headless, browser }, use, testInfo) => {
     // workaround for the Vite server has started but contentScript is not yet.
     await sleep(1000)
+
+    const sanitizeTitle = (title: string) => {
+      return title
+        .replace(/[<>:"/\\|?*]/g, '_')
+        .replace(/\s+/g, '_')
+        .replace(/_+/g, '_')
+        .replace(/^_|_$/g, '')
+    }
+
+    const testDirName = sanitizeTitle(testInfo.title)
+    const videoDir = path.resolve(__dirname, '../videos', testDirName)
+
     const context = await chromium.launchPersistentContext('', {
       headless: false,
       args: [
         // ...(headless ? ['--headless=new'] : []),
         `--disable-extensions-except=${extensionPath}`,
         `--load-extension=${extensionPath}`,
+
+        '--disable-features=DisableLoadExtensionCommandLineSwitch',
+        // Enable video playback in CI environments
+        '--autoplay-policy=no-user-gesture-required',
+        '--use-fake-ui-for-media-stream',
+        '--use-fake-device-for-media-stream',
+        // Force software rendering for CI environments without GPU
+        '--disable-gpu',
+        '--disable-software-rasterizer',
+        '--disable-features=VaapiVideoDecoder',
+        '--enable-features=MediaRecorderHEVCSupport',
       ],
+      recordVideo: {
+        dir: videoDir,
+      },
       // executablePath: chromeExePath,
     })
     await use(context)
@@ -54,6 +80,6 @@ export function isDevArtifact() {
   )
   return Boolean(
     typeof manifest.content_security_policy === 'object' &&
-      manifest.content_security_policy.extension_pages?.includes('localhost'),
+    manifest.content_security_policy.extension_pages?.includes('localhost'),
   )
 }
