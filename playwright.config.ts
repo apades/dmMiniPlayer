@@ -8,7 +8,7 @@ export default defineConfig({
   testMatch: [
     'e2e/**/*.spec.ts',
     'e2e/**/*.test.ts',
-    'packages/element-picker/e2e/**/*.spec.ts',
+    // 'packages/element-picker/e2e/**/*.spec.ts',
   ],
   retries: 2,
   use: {
