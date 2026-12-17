@@ -9,6 +9,7 @@ import {
   getChangeLog,
   getDefinesConfig,
   pr,
+  writeExtPage,
 } from './utils.mjs'
 import { inlineImport } from './plugin/inlineImport'
 import { isDev, isTest } from './shared'
@@ -17,6 +18,19 @@ const version = packageJson.version
 
 export const tsconfig = pr('../tsconfig.json')
 export const outDir = pr('../dist')
+
+/** Pthread workers load this module through import.meta.url, so it must stay a separate file. */
+export function copyOrtAssets() {
+  for (const file of [
+    'ort-wasm-simd-threaded.asyncify.mjs',
+    'ort-wasm-simd-threaded.asyncify.wasm',
+  ]) {
+    fs.copySync(
+      pr('../node_modules/onnxruntime-web/dist', file),
+      pr(outDir, 'ort', file),
+    )
+  }
+}
 
 const envFileName = isDev ? 'dev' : 'prod'
 
@@ -64,6 +78,8 @@ export const shareConfig = {
     clogInject: pr('../src/contents/clogInject.ts'),
     // popup的脚本
     popup: pr('../src/popup/index.tsx'),
+    'stt-download': pr('../src/offscreen/sttDownload.ts'),
+    'stt-dir-picker': pr('../src/stt-dir-picker/index.tsx'),
     css: pr('../src/style/index.ts'),
   },
   noExternal: [/(.*)/],
@@ -77,6 +93,7 @@ export const shareConfig = {
       )
     })
     fs.copySync(pr('../assets'), pr(outDir, './assets'))
+    copyOrtAssets()
 
     manifest.web_accessible_resources = [
       {
@@ -130,6 +147,8 @@ export const shareConfig = {
         '<script src="./popup.js" type="module"></script>',
       )
     fs.writeFileSync(pr(outDir, './popup.html'), popupHtmlText, 'utf-8')
+    writeExtPage(outDir, 'stt-download.html', 'stt-download.js')
+    writeExtPage(outDir, 'stt-dir-picker.html', 'stt-dir-picker.js')
   },
   define: {
     'process.env.NODE_ENV': process.env.NODE_ENV

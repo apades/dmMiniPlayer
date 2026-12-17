@@ -181,7 +181,7 @@ function main() {
             },
             false,
           )
-          // eslint-disable-next-line prefer-rest-params
+        // eslint-disable-next-line prefer-rest-params
         ;(open as any).apply(this, arguments)
       }
 

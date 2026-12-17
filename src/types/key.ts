@@ -112,5 +112,4 @@ export const KeyType = {
   press: '(press)',
 } as const
 export type Key =
-  | keyof typeof keyToKeyCodeMap /* | (string & {}) */
-  | ValueOf<typeof KeyType>
+  keyof typeof keyToKeyCodeMap /* | (string & {}) */ | ValueOf<typeof KeyType>

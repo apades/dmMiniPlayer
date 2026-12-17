@@ -1,4 +1,7 @@
-import type { ElementPickerOptions, ElementPickerType } from '@apad/element-picker'
+import type {
+  ElementPickerOptions,
+  ElementPickerType,
+} from '@apad/element-picker'
 
 export type SerializablePickerOptions = {
   type: ElementPickerType
@@ -20,9 +23,7 @@ export type PickerDestroyMessage = {
 }
 
 export type PickerMessage =
-  | PickerStartMessage
-  | PickerStopMessage
-  | PickerDestroyMessage
+  PickerStartMessage | PickerStopMessage | PickerDestroyMessage
 
 export type PickerResponse = { ok: true } | { ok: false; error: string }
 

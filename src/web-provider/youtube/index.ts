@@ -5,6 +5,7 @@ import { SideSwitcher } from '@root/core/SideSwitcher'
 import { t } from '@root/utils/i18n'
 import { VideoItem } from '@root/components/VideoPlayer/Side'
 import configStore from '@root/store/config'
+import YoutubeASRAudioProvider from './ASRAudioProvider'
 import YoutubePreviewManager from './PreviewManager'
 import YoutubeSubtitleManager from './SubtitleManager'
 
@@ -26,6 +27,7 @@ export default class YoutubeProvider extends HtmlDanmakuProvider {
     this.sideSwitcher = new SideSwitcher()
     if (!this.isLive) {
       this.videoPreviewManager = new YoutubePreviewManager()
+      this.asrAudioProvider = new YoutubeASRAudioProvider()
     }
   }
 
@@ -63,6 +65,8 @@ export default class YoutubeProvider extends HtmlDanmakuProvider {
   }
 
   update() {
+    // A running transcription belongs to the previous video.
+    this.asrAudioProvider?.cancel()
     this.subtitleManager.init(this.webVideo)
     if (this.videoPreviewManager) {
       this.videoPreviewManager.init(this.webVideo)

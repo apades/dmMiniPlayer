@@ -22,6 +22,7 @@ import config_floatButton from './floatButton'
 import config_shortcut from './shortcut'
 import config_specialWebsites from './specialWebsites'
 import config_subtitle from './subtitle'
+import config_STT from './STT/STT'
 
 export * from './base'
 
@@ -48,6 +49,7 @@ const {
     ...config_shortcut,
     ...config_features,
     ...config_base,
+    ...config_STT,
   },
   saveKey: DM_MINI_PLAYER_CONFIG,
   async onSave(newConfig) {

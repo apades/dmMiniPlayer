@@ -1,6 +1,14 @@
 import isEqual from 'fast-deep-equal'
 import type { CSSProperties } from 'react'
-import type { AsyncFn, Rec, TransStringValToAny, ValueOf } from './typeUtils'
+import type {
+  AsyncFn,
+  DeepKeys,
+  Rec,
+  TransStringValToAny,
+  ValueOf,
+} from './typeUtils'
+import { I18nKeys } from './i18n'
+export * from './feat/objectUtils'
 
 import _throttle from './feat/throttle'
 import { getTopParentsWithSameRect } from './dom'
@@ -100,7 +108,7 @@ export const ascendingSort =
   (a: T, b: T) =>
     itemProp(a) - itemProp(b)
 
-type DqTarType =
+export type DqTarType =
   | Document
   | ValueOf<HTMLElementTagNameMap>
   | Element
@@ -674,4 +682,20 @@ export function getWindowFromObj(obj: any): null | undefined | Window {
   if (obj instanceof Window) return obj
   if (obj instanceof Document) return obj?.defaultView
   return obj?.ownerDocument?.defaultView
+}
+
+export function enumDataMapWithI18n<
+  E extends string | number,
+  Data extends { readonly i18nKey: I18nKeys } & {
+    readonly [key: string]: any
+  },
+>(data: Record<E, Data>) {
+  return data
+}
+
+export function enumDataMap<
+  E extends string | number,
+  Data extends { [key: string]: any },
+>(data: Record<E, Data>) {
+  return data
 }

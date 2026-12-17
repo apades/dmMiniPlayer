@@ -28,6 +28,7 @@ import { EventBus, PlayerEvent } from '../event'
 import { SideSwitcher } from '../SideSwitcher'
 import IronKinokoEngine from '../danmaku/DanmakuEngine/IronKinoko/IronKinokoEngine'
 import VideoPreviewManager from '../VideoPreviewManager'
+import type ASRAudioProvider from '../ASR/ASRAudioProvider'
 import { CanvasPIPWebProvider, DocPIPWebProvider, ReplacerWebProvider } from '.'
 
 // ? 不知道为什么不能集中一起放这里，而且放这里是3个empty😅
@@ -47,6 +48,8 @@ export default abstract class WebProvider
   danmakuSender?: DanmakuSender
   sideSwitcher?: SideSwitcher
   videoPreviewManager?: VideoPreviewManager
+  /** Set by sites that can hand the video's audio to local ASR */
+  asrAudioProvider?: ASRAudioProvider
   isLive?: boolean
   active = false
   isQuickHiding = false
@@ -119,6 +122,7 @@ export default abstract class WebProvider
   }
   unload() {
     console.log('WebProvider unload')
+    this.asrAudioProvider?.cancel()
     this.onUnload()
     this.onUnloadFn.forEach((fn) => fn())
     this.onUnloadFn.length = 0
@@ -146,6 +150,7 @@ export default abstract class WebProvider
       danmakuSender: this.danmakuSender,
       sideSwitcher: this.sideSwitcher,
       videoPreviewManager: this.videoPreviewManager,
+      asrAudioProvider: this.asrAudioProvider,
       isLive: !!this.isLive,
     })
 

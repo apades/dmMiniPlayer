@@ -10,13 +10,7 @@ import { FC, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { t } from '@root/utils/i18n'
 import Iconfont from '../Iconfont'
 import vpContext from './context'
-
-const getMediaSource = onceCallWithMap(
-  (audioContext: AudioContext, videoEl: HTMLVideoElement) => {
-    const source = audioContext.createMediaElementSource(videoEl)
-    return source
-  },
-)
+import { getMediaSource, useAudioContext } from './hooks'
 
 const VolumeIcon: FC = (props) => {
   const [isVisible, setVisible] = useState(false)
@@ -24,13 +18,7 @@ const VolumeIcon: FC = (props) => {
   const { webVideo, eventBus, videoPlayerRef } = useContext(vpContext)
   const uncappedLockRef = useRef(true)
 
-  const [audioContext] = useState<AudioContext>(() => {
-    if (!window.audioContext) {
-      window.audioContext = new AudioContext()
-    }
-
-    return window.audioContext
-  })
+  const audioContext = useAudioContext()
   const gainNodeRef = useRef<GainNode>(null)
 
   const { run: updateUncappedLock } = useDebounceTimeoutCallback(() => {

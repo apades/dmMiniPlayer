@@ -18,6 +18,14 @@ export default class Events2<Events extends Record<string, unknown>> {
       this.mitt.off(type as any, handler as any)
     }
   }
+  once<Key extends keyof Events>(type: Key, handler: Handler<Events[Key]>): void
+  once(type: '*', handler: WildcardHandler<Events>): void
+  once(type: any, handler: any) {
+    return this.mitt.on(type, (...args) => {
+      handler(...args)
+      this.mitt.off(type, handler)
+    })
+  }
 
   addEventListener<Key extends keyof Events>(
     type: Key,

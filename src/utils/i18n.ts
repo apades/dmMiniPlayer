@@ -47,6 +47,16 @@ export const LanguageNativeNames: Record<Language, string> = {
   ko: '한국어',
 }
 
+export const BCP47Langs: Record<Language, string> = {
+  en: 'en-US',
+  zh_CN: 'zh-CN',
+  zh_TW: 'zh-TW',
+  es: 'es-ES',
+  fr: 'fr-FR',
+  ja: 'ja-JP',
+  ko: 'ko-KR',
+} as const
+
 const i18nMap: Record<Language, any> = {
   en: en,
   es: es,

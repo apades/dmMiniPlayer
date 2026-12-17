@@ -10,5 +10,27 @@
     "[typescriptreact]": {
         "editor.defaultFormatter": "dbaeumer.vscode-eslint"
     },
-    "tailwindCSS.experimental.configFile": "src/style/index.css"
+    "tailwindCSS.experimental.configFile": "src/style/index.css",
+    "tailwindCSS.classFunctions": [
+        "classNames",
+        "clsx",
+        "cn",
+        "cva",
+        "tw",
+        "ctl",
+        "tv",
+        "twMerge"
+    ],
+    "tailwindCSS.experimental.classRegex": [
+        [
+            "\\/\\/\\s*@tailwind[^\\n]*\\n\\s*(?:export\\s+)?(?:const|let|var)\\s+\\w+\\s*(?::\\s*[^=]+)?=\\s*\\[((?:[^\\]'\"]|'(?:\\\\.|[^'])*'|\"(?:\\\\.|[^\"])*\"|`(?:\\\\.|[^`])*`)*)\\]",
+            "['\"`]([^'\"`]*)['\"`]"
+        ],
+        [
+            "\\/\\/\\s*@tailwind[^\\n]*\\n\\s*(?:export\\s+)?(?:const|let|var)\\s+\\w+\\s*(?::\\s*[^=]+)?=\\s*['\"`]([^'\"`]*)['\"`]"
+        ]
+    ],
+    "editor.quickSuggestions": {
+        "strings": "on"
+    }
 }
