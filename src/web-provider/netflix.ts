@@ -2,7 +2,7 @@ import { VideoItem } from '@root/components/VideoPlayer/Side'
 import { PlayerEvent } from '@root/core/event'
 import { SideSwitcher } from '@root/core/SideSwitcher'
 import SubtitleManager from '@root/core/SubtitleManager'
-import srtParser from '@root/core/SubtitleManager/subtitleParser/srt'
+import parseNetflixTimedText from '@root/core/SubtitleManager/subtitleParser/netflixTimedText'
 import { SubtitleRow } from '@root/core/SubtitleManager/types'
 import { WebProvider } from '@root/core/WebProvider'
 import { runCodeInTopWindow } from '@root/inject/contentSender'
@@ -44,24 +44,14 @@ class NetflixSubtitle extends SubtitleManager {
   }
 
   override async loadSubtitle(value: string): Promise<SubtitleRow[]> {
-    const id = getWatchId()
-    if (!id) throw 'not found id'
     const url = await runCodeInTopWindow(
-      (id, val) => {
-        const WEBVTT = 'webvtt-lssdh-ios8'
-        const data =
-          window.subCache?.[id]?.[val]?.[WEBVTT] ||
-          window.subCache?.[id]?.[val + '-forced']?.[WEBVTT]
-
-        if (!data) return
-        return data?.[0]?.[0]
-      },
-      [id, value] as const,
+      async (val) => window.getNetflixSubtitleUrl(val),
+      [value] as const,
     )
 
     if (!url) throw 'not found url'
-    const vttText = await fetch(url).then((res) => res.text())
-    const subtitle = srtParser(vttText)
+    const text = await fetch(url).then((res) => res.text())
+    const subtitle = parseNetflixTimedText(text)
 
     return subtitle.map((v) => ({
       ...v,

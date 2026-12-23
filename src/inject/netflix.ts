@@ -1,12 +1,211 @@
 import { dq1, tryCatch } from '@root/utils'
 import { Rec } from '@root/utils/typeUtils'
 
+const WEBVTT = 'webvtt-lssdh-ios8'
+const FORMAT_ORDER = [WEBVTT, 'imsc1.1', 'dfxp-ls-sdh', 'simplesdh']
+const WATCH_ID = /watch\/(\d+)/
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function getWatchId() {
+  return location.href.match(WATCH_ID)?.[1]
+}
+
+function getNetflixPlayer() {
+  const videoPlayer =
+    window.netflix?.appContext?.state?.playerApp?.getAPI?.()?.videoPlayer
+  if (!videoPlayer) return null
+  const sessions: string[] = videoPlayer.getAllPlayerSessionIds?.() || []
+  const watchSessions = sessions.filter((id) => String(id).includes('watch'))
+  const sid = watchSessions[watchSessions.length - 1] || sessions[0]
+  return sid ? videoPlayer.getVideoPlayerBySessionId(sid) : null
+}
+
+function trackValue(track: any) {
+  const isCC = track.trackType === 'ASSISTIVE'
+  return `${track.bcp47}${isCC ? '[cc]' : ''}`
+}
+
+function firstUrl(urls: any): string | undefined {
+  if (!urls) return
+  if (typeof urls === 'string') return urls
+  if (Array.isArray(urls)) {
+    const first = urls[0]
+    return typeof first === 'string' ? first : first?.url
+  }
+  if (typeof urls === 'object') {
+    const first = Object.values(urls)[0]
+    return typeof first === 'string' ? first : (first as any)?.url
+  }
+}
+
+function urlFromDownloadables(track: any): string | undefined {
+  const downloadables = track?.ttDownloadables || track?.downloadables
+  if (!downloadables) return
+  for (const format of FORMAT_ORDER) {
+    const item = downloadables[format]
+    const url =
+      firstUrl(item?.downloadUrls) || firstUrl(item?.urls) || firstUrl(item)
+    if (url) return url
+  }
+}
+
+function urlFromCache(value: string): string | undefined {
+  const id = getWatchId()
+  if (!id) return
+  const movieCache = window.subCache?.[id]
+  if (!movieCache) return
+  const formats = movieCache[value] || movieCache[`${value}-forced`]
+  if (!formats) return
+  for (const format of FORMAT_ORDER) {
+    const data = formats[format]
+    const url = data?.[0]?.[0] || firstUrl(data?.[0]) || firstUrl(data)
+    if (url) return url
+  }
+}
+
+// shortcut: Netflix hides subtitle URLs in a shifting player object graph, update isInternalTrackEntry if the shape changes
+function isInternalTrackEntry(node: any) {
+  return (
+    node &&
+    typeof node === 'object' &&
+    typeof node.trackId === 'string' &&
+    Array.isArray(node.urls) &&
+    node.urls.length > 0
+  )
+}
+
+let internalTrackContainer: any[] | null = null
+let internalTrackContainerMovieId: string | null = null
+
+function discoverInternalTrackContainer() {
+  const player = getNetflixPlayer()
+  const mediaSession = window.netflix?.player?.MediaSession
+  const root = mediaSession?.lastPlayingPlayer
+    ? mediaSession
+    : player || mediaSession
+  if (!root) return null
+
+  const visited = new WeakSet<object>()
+  let nodeCount = 0
+  let found: any[] | null = null
+
+  const walk = (node: any, depth: number) => {
+    if (found || !node || typeof node !== 'object' || depth > 16) return
+    if (node.nodeType || node === window) return
+    if (visited.has(node)) return
+    visited.add(node)
+    if (++nodeCount > 200000) return
+
+    if (Array.isArray(node) && node.some(isInternalTrackEntry)) {
+      found = node
+      return
+    }
+
+    let keys: string[]
+    try {
+      keys = Object.getOwnPropertyNames(node)
+    } catch {
+      return
+    }
+    for (const key of keys) {
+      if (key === '__proto__') continue
+      let value
+      try {
+        value = node[key]
+      } catch {
+        continue
+      }
+      if (value && typeof value === 'object') walk(value, depth + 1)
+    }
+  }
+
+  walk(root, 0)
+  return found
+}
+
+function urlFromInternals(trackId: string | undefined) {
+  if (!trackId) return
+  const movieId = String(
+    getNetflixPlayer()?.getMovieId?.() || getWatchId() || '',
+  )
+  if (
+    internalTrackContainer &&
+    internalTrackContainerMovieId &&
+    movieId &&
+    internalTrackContainerMovieId !== movieId
+  ) {
+    internalTrackContainer = null
+    internalTrackContainerMovieId = null
+  }
+
+  const read = (container: any[] | null) => {
+    if (!container) return
+    for (const entry of container) {
+      if (entry?.trackId === trackId && isInternalTrackEntry(entry)) {
+        return firstUrl(entry.urls)
+      }
+    }
+  }
+
+  const cached = read(internalTrackContainer)
+  if (cached) return cached
+  if (internalTrackContainer?.some(isInternalTrackEntry)) return
+
+  const container = discoverInternalTrackContainer()
+  internalTrackContainer = container
+  const url = read(container)
+  if (url && movieId) internalTrackContainerMovieId = movieId
+  return url
+}
+
+async function getNetflixSubtitleUrl(value: string) {
+  const cachedUrl = urlFromCache(value)
+  if (cachedUrl) return cachedUrl
+
+  const player = getNetflixPlayer()
+  if (!player) throw 'player not ready'
+  const track = (player.getTimedTextTrackList?.() || []).find(
+    (item: any) => !item.isNoneTrack && trackValue(item) === value,
+  )
+  if (!track) throw 'track not found'
+
+  const directUrl = urlFromDownloadables(track)
+  if (directUrl) return directUrl
+
+  const trackId = track.trackId || track.new_track_id || track.id
+  let url = urlFromInternals(trackId)
+  const prevTrack = player.getTimedTextTrack?.()
+  if (!url) {
+    player.setTimedTextTrack?.(track)
+    for (let i = 0; i < 40 && !url; i++) {
+      await sleep(200)
+      url = urlFromInternals(trackId) || urlFromDownloadables(track)
+      if (!url) internalTrackContainer = null
+    }
+  }
+
+  try {
+    if (!url) throw 'not found url'
+    return url
+  } finally {
+    if (prevTrack && prevTrack !== track) {
+      try {
+        player.setTimedTextTrack(prevTrack)
+      } catch {}
+    }
+  }
+}
+
 function main() {
   if (!location.href.startsWith('https://www.netflix.com/')) return
 
   let subCache = {} as Rec
 
   window.subCache = subCache
+  window.getNetflixSubtitleUrl = getNetflixSubtitleUrl
 
   function inject() {
     const MANIFEST_PATTERN = new RegExp('manifest|licensedManifest')
@@ -26,9 +225,9 @@ function main() {
       const SUB_TYPES = {
         subtitles: '',
         closedcaptions: '[cc]',
+        CLOSEDCAPTIONS: '[cc]',
       } as Rec
 
-      const WEBVTT = 'webvtt-lssdh-ios8'
       const DFXP = 'dfxp-ls-sdh'
       const SIMPLE = 'simplesdh'
       const IMSC1_1 = 'imsc1.1'
@@ -44,10 +243,10 @@ function main() {
       function resolveSubs(result: any) {
         console.log('resolveSubs')
 
-        const tracks = result.timedtexttracks
+        const tracks = result.timedtexttracks || result.textTracks
+        const movieId = result.movieId || result.viewableId
         const subs = {} as Rec
 
-        let reportError = true
         for (const track of tracks) {
           if (track.isNoneTrack) continue
 
@@ -64,8 +263,10 @@ function main() {
             (track.isForcedNarrative ? '-forced' : '')
 
           const formats = {} as Rec
+          const downloadableMap = track.ttDownloadables || track.downloadables
+          if (!downloadableMap) continue
           for (let format of ALL_FORMATS) {
-            const downloadables = track.ttDownloadables[format]
+            const downloadables = downloadableMap[format]
             if (typeof downloadables !== 'undefined') {
               let urls
               if (typeof downloadables.downloadUrls !== 'undefined')
@@ -74,12 +275,6 @@ function main() {
                 urls = downloadables.urls.map(({ url }: any) => url)
               else {
                 console.log('processSubInfo:', lang, Object.keys(downloadables))
-                if (reportError) {
-                  reportError = false
-                  alert(
-                    "Can't find subtitle URL, check the console for more information!",
-                  )
-                }
                 continue
               }
               formats[format] = [urls, EXTENSIONS[format]]
@@ -96,19 +291,19 @@ function main() {
             }
           }
         }
-        subCache[result.movieId] = subs
+        subCache[movieId] = subs
       }
 
       JSON.parse = function (text) {
         const data = parse(text)
+        const result = data?.result || data
 
         if (
-          data &&
-          data.result &&
-          data.result.timedtexttracks &&
-          data.result.movieId
+          result &&
+          (result.timedtexttracks || result.textTracks) &&
+          (result.movieId || result.viewableId)
         ) {
-          const [err] = tryCatch(() => resolveSubs(data.result))
+          const [err] = tryCatch(() => resolveSubs(result))
           if (err) {
             console.log('err', err)
           }
@@ -181,7 +376,7 @@ function main() {
             },
             false,
           )
-          // eslint-disable-next-line prefer-rest-params
+        // eslint-disable-next-line prefer-rest-params
         ;(open as any).apply(this, arguments)
       }
 
