@@ -1,0 +1,14 @@
+---
+description: Generate code without formatting first, then eslint --fix the edited files
+alwaysApply: true
+---
+
+# Format after edit
+
+Write or edit code without spending effort on formatting. After the change is complete, run ESLint with `--fix` on every file you modified:
+
+```
+npx eslint --fix <changed-file> [<changed-file>...]
+```
+
+Only lint the files you actually changed. If `--fix` cannot resolve a remaining lint error, fix that error before finishing.
