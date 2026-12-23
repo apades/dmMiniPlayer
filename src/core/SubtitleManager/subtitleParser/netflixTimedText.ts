@@ -21,7 +21,7 @@ function parseTimedTextTime(raw: string): number {
 }
 
 function toRow(id: number, startTime: number, endTime: number, text: string) {
-  const clean = text.replace(BR_TAG, '\n').trim()
+  const clean = htmlParser(text.replace(BR_TAG, '\n')).text.trim()
   if (!clean) return null
   return {
     id: String(id),
