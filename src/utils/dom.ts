@@ -163,11 +163,10 @@ export function getDomAbsolutePosition(el: HTMLElement) {
 }
 
 export function isInstanceofHtmlElement(node: any): node is HTMLElement {
-  const tarWin = node?.ownerDocument?.defaultView ?? window
-  return node instanceof tarWin.HTMLElement
+  return node?.nodeType === Node.ELEMENT_NODE
 }
 
 export function isInstanceofShadowRoot(node: any): node is ShadowRoot {
   const tarWin = node?.ownerDocument?.defaultView ?? window
-  return node instanceof tarWin.ShadowRoot
+  return node instanceof tarWin.ShadowRoot || node instanceof ShadowRoot
 }
