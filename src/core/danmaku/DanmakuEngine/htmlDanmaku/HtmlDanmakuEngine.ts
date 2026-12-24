@@ -24,16 +24,9 @@ export default class HtmlDanmakuManager extends DanmakuEngine {
   observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       if (!entry.isIntersecting) return
-      const target = entry.target as HTMLSpanElement
-      // 莫名其妙的会监听到这个container
-      if (target == this.container) return
-
-      const danmaku = this.observerMap.get(target)
-      if (danmaku) {
-        this.onMovingDanmakuOutTunnel(danmaku)
-      } else {
-        console.error('发现不存在observerMap但在监听的danmaku', target)
-      }
+      // An entry queued before a seek may arrive after reset.
+      const danmaku = this.observerMap.get(entry.target as HTMLSpanElement)
+      if (danmaku) this.onMovingDanmakuOutTunnel(danmaku)
     })
   })
   observeMovingDanmakuOutTunnel(danmaku: Danmaku) {
@@ -44,10 +37,13 @@ export default class HtmlDanmakuManager extends DanmakuEngine {
     this.observerMap.set(danmaku.outTunnelObserveEl, danmaku)
     this.observer.observe(danmaku.outTunnelObserveEl)
   }
+  unobserveMovingDanmakuOutTunnel(danmaku: Danmaku) {
+    const target = danmaku.outTunnelObserveEl
+    if (target && this.observerMap.delete(target))
+      this.observer.unobserve(target)
+  }
   protected onMovingDanmakuOutTunnel(danmaku: Danmaku) {
-    if (!danmaku.outTunnelObserveEl) return
-    this.observer.unobserve(danmaku.outTunnelObserveEl)
-    this.observerMap.delete(danmaku.outTunnelObserveEl)
+    this.unobserveMovingDanmakuOutTunnel(danmaku)
     danmaku.outTunnel = true
     if (this.tunnelManager.popTunnel(danmaku)) {
       // ? 这里要不要从穿个参数表示是旧的observer的
@@ -71,8 +67,6 @@ export default class HtmlDanmakuManager extends DanmakuEngine {
   onUnload() {
     this.unbindEvent()
     this.unlistens.forEach((unlisten) => unlisten())
-    this.observer.disconnect()
-    this.observerMap.clear()
   }
 
   updateState() {
@@ -168,7 +162,7 @@ export default class HtmlDanmakuManager extends DanmakuEngine {
               this.observeMovingDanmakuOutTunnel(danmaku)
             }
             danmaku.tunnel = toTunnel
-            danmaku.updateState()
+            danmaku.el?.style.setProperty('--tunnel', String(toTunnel))
           } else {
             this.observeMovingDanmakuOutTunnel(danmaku)
           }
@@ -184,6 +178,8 @@ export default class HtmlDanmakuManager extends DanmakuEngine {
   }
 
   override resetState() {
+    this.observer.disconnect()
+    this.observerMap.clear()
     this.runningDanmakus.forEach((d) => d.reset())
     this.nowPos = 0
     super.resetState()

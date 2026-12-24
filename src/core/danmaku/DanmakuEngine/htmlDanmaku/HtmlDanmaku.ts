@@ -1,9 +1,11 @@
-import { addEventListener, createElement, getTextWidth } from '@root/utils'
+import { createElement, getTextWidth } from '@root/utils'
 import { DanmakuBase } from '../'
 import type { DanmakuInitProps } from '../DanmakuBase'
+import type HtmlDanmakuEngine from './HtmlDanmakuEngine'
 
 const STANDARD_FS = 14
 export default class HtmlDanmaku extends DanmakuBase {
+  declare danmakuEngine: HtmlDanmakuEngine
   // 弹幕el: text_<s></s>
   // 通过用IntersectionObserver监听<s>是否enter或leave，占领/释放弹幕tunnel
   // TODO 还需要解决缩放后一个tunnel还有2个以上变化到leave，第一个enter并leave，那第二个会跟新danmakus冲突的情况
@@ -21,9 +23,7 @@ export default class HtmlDanmaku extends DanmakuBase {
       return
     }
 
-    this.initTime = props.initTime || this.time
-
-    this.outTunnelObserveEl = createElement('span')
+    this.initTime = props.initTime ?? this.time
 
     let innerHTML = Object.entries(this.imageMap)
       .reduce((resolvedText, [imageKey, imageData]) => {
@@ -47,63 +47,37 @@ export default class HtmlDanmaku extends DanmakuBase {
       this.onlyImage = true
     }
 
-    if (this.danmakuEngine.disableOnlyImageDanmaku ? !this.onlyImage : true) {
-      this.el = createElement('div', {
-        className: `danmaku-item ${this.type}`,
-        // innerText: this.text,
-        innerHTML,
-        children: [this.outTunnelObserveEl],
-      })
-
-      this.updateState()
-      this.container.appendChild(this.el)
-      this.danmakuEngine.emit('danmaku-enter', this)
-      this.bindEvent()
-      this.danmakuEngine.runningDanmakus.add(this)
-    } else {
+    if (this.danmakuEngine.disableOnlyImageDanmaku && this.onlyImage) {
       this.disabled = true
       this.danmakuEngine.tunnelManager.popTunnel(this)
+      return
     }
 
+    this.el = createElement('div', {
+      className: `danmaku-item ${this.type}`,
+    })
+    if (!this.updateState()) {
+      this.reset()
+      return
+    }
+    this.el.innerHTML = innerHTML
+    if (this.type === 'right') {
+      this.outTunnelObserveEl = createElement('span')
+      this.el.appendChild(this.outTunnelObserveEl)
+    }
+    this.el.onanimationend = () => {
+      if (this.type !== 'right') {
+        this.outTunnel = true
+        this.danmakuEngine.emit('danmaku-leaveTunnel', this)
+        this.danmakuEngine.tunnelManager.popTunnel(this)
+      }
+      this.danmakuEngine.emit('danmaku-leave', this)
+      this.reset()
+    }
+    this.container.appendChild(this.el)
     this.initd = true
-  }
-
-  private unbindEvent = () => {}
-  private bindEvent() {
-    if (!this.el) return
-
-    switch (this.type) {
-      case 'right': {
-        const unbind1 = addEventListener(this.el, (el) => {
-          el.addEventListener('animationend', () => {
-            this.danmakuEngine.emit('danmaku-leave', this)
-            this.onLeave()
-          })
-        })
-
-        this.unbindEvent = () => {
-          unbind1()
-        }
-        break
-      }
-      case 'bottom':
-      case 'top': {
-        // 只需要监听el的动画结束就行了
-        const unbind1 = addEventListener(this.el, (el) => {
-          el.addEventListener('animationend', () => {
-            this.outTunnel = true
-            // console.log('outTunnel', this)
-            this.danmakuEngine.emit('danmaku-leaveTunnel', this)
-            this.danmakuEngine.tunnelManager.popTunnel(this)
-            this.danmakuEngine.emit('danmaku-leave', this)
-            this.onLeave()
-          })
-        })
-        this.unbindEvent = () => {
-          unbind1()
-        }
-      }
-    }
+    this.danmakuEngine.runningDanmakus.add(this)
+    this.danmakuEngine.emit('danmaku-enter', this)
   }
 
   override updateState() {
@@ -128,6 +102,7 @@ export default class HtmlDanmaku extends DanmakuBase {
       duration = (offset + w) / this.speed
       translateX = (offset + w) * -1
     }
+    if (!Number.isFinite(duration) || duration <= 0) return false
 
     // 设置el的property
     const propertyData = {
@@ -147,25 +122,27 @@ export default class HtmlDanmaku extends DanmakuBase {
       if (!this.el) return
       this.el.style.setProperty(`--${key}`, val + '')
     })
+    return true
   }
 
   override onUnload(): void {
-    this.el = undefined
-    this.outTunnelObserveEl = undefined
-  }
-  onLeave() {
     this.reset()
-    this.unload()
-    this.danmakuEngine.runningDanmakus.delete(this)
   }
   override reset() {
     if (!this.el) return
-    if (!this.initd) return
+    const { tunnelManager, runningDanmakus } = this.danmakuEngine
+    this.danmakuEngine.unobserveMovingDanmakuOutTunnel(this)
+    // A newer item may already own this track.
+    if (tunnelManager.tunnelsMap[this.type][this.tunnel] === this) {
+      tunnelManager.popTunnel(this)
+    }
+    runningDanmakus.delete(this)
+    this.el.onanimationend = null
+    this.el.remove()
+    this.el = undefined
+    this.outTunnelObserveEl = undefined
     this.initd = false
     this.outTunnel = false
     this.disabled = false
-    this.unbindEvent()
-
-    this.container.removeChild(this.el)
   }
 }
