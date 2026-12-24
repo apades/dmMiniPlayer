@@ -1,3 +1,10 @@
+## v0.6.67
+Fixes:
+1. Fixed Netflix subtitles failing to load or showing formatting tags
+2. Fixed danmaku from some iframes not appearing in picture-in-picture
+3. Fixed a memory leak when seeking repeatedly with the HTML danmaku engine
+4. Fixed expired danmaku blocking new comments after seeking or starting playback partway through a video
+
 ## v0.6.66
 Fixes:
 1. Fixed an issue where YouTube video playback was abnormal for some users after enabling the extension
