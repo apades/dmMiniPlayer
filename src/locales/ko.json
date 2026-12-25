@@ -97,6 +97,7 @@
     "subtitleFontWeight": "글꼴 너비",
     "subtitleFontOpacity": "글꼴 투명도",
     "subtitleFontFamily": "글꼴",
+    "subtitleOriginTextFontSizeScaleInDoubleMode": "원본 글꼴 크기 (이중 언어 자막)",
     "subtitleAutoSizeDesc": "탄막의 [동적 글꼴 크기]와 동일",
     "floatButton": "플로팅 버튼",
     "floatButtonPos": "위치",
@@ -201,7 +202,8 @@
   },
   "vp": {
     "speed": "2배 속도 >>",
-    "addNewSubtitle": "새 자막 추가",
+    "addNewSubtitle": "파일에서 자막 불러오기",
+    "captureWebSubtitle": "웹 자막 캡처",
     "subtitleSupport": ".srt .ass 지원",
     "playList": "재생목록",
     "recommendedList": "추천 목록",
@@ -220,6 +222,16 @@
     "danmakuLoad": "Danmaku로드 오류, 플레이어 또는 로그인 웹 사이트를 다시 열어보십시오.",
     "subtitleLoad": "자막로드 오류, 플레이어 또는 로그인 웹 사이트를 다시 열어보십시오.",
     "translateFail": "번역 실패"
+  },
+  "subtitleDomQueryDialog": {
+    "mode": {
+      "auto": "자동 감지",
+      "userInput": "수동 입력"
+    },
+    "tips": {
+      "auto": "원본 페이지 플레이어에서 자막을 켜면 프로그램이 자막 요소를 자동으로 감지합니다",
+      "userInput": "원본 페이지에서 자막 요소를 클릭하면 프로그램이 캡처용 특징 문자열을 생성합니다"
+    }
   },
   "subtitleTranslate": {
     "single": "하나의",

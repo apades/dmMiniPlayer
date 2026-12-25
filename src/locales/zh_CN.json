@@ -208,7 +208,8 @@
   },
   "vp": {
     "speed": "倍速中 >>",
-    "addNewSubtitle": "添加新的字幕",
+    "addNewSubtitle": "从文件加载字幕",
+    "captureWebSubtitle": "捕获网页字幕",
     "subtitleSupport": "支持 .srt .ass",
     "playList": "播放列表",
     "recommendedList": "推荐列表",
@@ -231,6 +232,16 @@
     "subtitleLoad": "字幕加载错误，请尝试重新打开播放器或登录网站",
     "translateFail": "翻译失败"
   },
+  "subtitleDomQueryDialog": {
+    "mode": {
+      "auto": "自动检测",
+      "userInput": "手动输入"
+    },
+    "tips": {
+      "auto": "在原网页的播放器中打开字幕，即可让程序尝试自动捕捉字幕元素",
+      "userInput": "可以在原网页中点击字幕元素，由程序生成捕获元素特征字符串"
+    }
+  },
   "subtitleTranslate": {
     "single": "单行",
     "double": "双行",
@@ -242,5 +253,39 @@
   },
   "hidden": "隐藏",
   "hover": "鼠标悬停",
-  "click": "点击"
+  "click": "点击",
+  "stt": {
+    "startDownload": "开始下载",
+    "stopDownload": "停止下载",
+    "pickFolder": "选择存储文件夹",
+    "pickedFolder": "已选择",
+    "needFolder": "请先选择存储文件夹",
+    "pickInWindow": "在弹出的窗口里点击按钮，选择用来保存模型的文件夹",
+    "noDirPicker": "当前环境不能选择文件夹",
+    "noDirPermission": "需要授权才能写入该文件夹",
+    "grantFolder": "授权访问文件夹",
+    "grantInWindow": "点击下方按钮，在浏览器弹出的提示中选择「每次访问时都允许」，否则关闭窗口后又会失去权限",
+    "interrupted": "下载已中断，可以重新开始",
+    "checking": "正在检查模型文件…",
+    "downloaded": "模型已下载",
+    "asrStart": "下载音频转字幕",
+    "asrAuto": "自动",
+    "asrConfirm": "确定",
+    "asrCancel": "取消",
+    "asrUnsupported": "当前网站还不支持下载音频转字幕",
+    "asrNoAudio": "没有拿到可下载的音轨",
+    "asrNeedLocal": "请先在设置的 STT 里选择 Local 并下载模型",
+    "asrModelNotReady": "模型可能还没下载完整，可以先到设置里下载",
+    "asrModelTooLarge": "模型文件超过浏览器能一次加载的大小",
+    "asrDownloadingAudio": "下载音频中 {percent}%",
+    "asrUploadingAudio": "传输音频中 {percent}%",
+    "asrDecoding": "解码音频中…",
+    "asrLoadingModel": "加载模型 {file}…",
+    "asrTranscribing": "识别中 {done}/{total}",
+    "asrAligning": "对齐时间轴 {done}/{total}",
+    "asrDone": "识别完成",
+    "asrAlignFailed": "时间轴对齐失败，字幕时间为估算值",
+    "asrSubtitleLabel": "AI 字幕",
+    "asrLanguageUnsupported": "不支持这个识别语言"
+  }
 }

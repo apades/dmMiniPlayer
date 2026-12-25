@@ -54,6 +54,7 @@
     "fontShadowDesc": "Better font render, but have serious performance issues in a large number of danmakus",
     "gap": "Gap in vertical danmakus",
     "maxTunnel": "Max render danmaku rows",
+    "disableOnlyImageDanmaku": "Disable danmaku that only contains images",
     "adjustFontsizeByPIPWidthResize": "Dynamic font size",
     "adjustFontsizeByPIPWidthResizeDesc": "When the picture-in-picture size is changed, the font size will be adjusted accordingly.",
     "adjustFontsizeStartWidth": "Standard width",
@@ -96,6 +97,7 @@
     "subtitleFontWeight": "Font weight",
     "subtitleFontOpacity": "Font opacity",
     "subtitleFontFamily": "Font",
+    "subtitleOriginTextFontSizeScaleInDoubleMode": "Original font size (bilingual subtitle)",
     "subtitleAutoSizeDesc": "Same as danmaku's [Dynamic font size]",
     "floatButton": "Float button",
     "floatButtonPos": "Position",
@@ -127,7 +129,13 @@
     "replacerDbClickAction": "Double click action",
     "features": "Features",
     "bpPlaybackRate": "Playback speed",
-    "bpResize": "Auto resize"
+    "bpResize": "Auto resize",
+    "exportImportSettings": "Export/Import Settings",
+    "exportSettings": "Export Settings",
+    "importSettings": "Import Settings",
+    "importSuccess": "Settings imported successfully, page will reload",
+    "importError": "Import failed, invalid file format",
+    "bpSharpening": "Video Sharpening"
   },
   "pos": {
     "topLeft": "Top left",
@@ -173,13 +181,15 @@
     "wheel": "Mouse scroll wheel",
     "keydown": "KeyDown",
     "keyup": "KeyUp",
-    "press": "Press"
+    "press": "Press",
+    "lockedModeToggle": "Toggle lock mode"
   },
   "popup": {
     "tips": "Click on the web page to trigger picture-in-picture",
     "noVideo": "No video in this page",
     "defaultTips": "If it doesn't pop up PIP, please try to reload page",
-    "noSupport": "Extension doesn't support in this page"
+    "noSupport": "Extension doesn't support in this page",
+    "helloFailed": "Extension failed to communicate with the page. It may also happen if you just installed the extension and returned to an old tab—please refresh the page."
   },
   "menu": {
     "showFloatBtn": "Show float button",
@@ -191,7 +201,8 @@
   },
   "vp": {
     "speed": "Speed >>",
-    "addNewSubtitle": "Add new subtitle",
+    "addNewSubtitle": "Load subtitle from file",
+    "captureWebSubtitle": "Capture web subtitle",
     "subtitleSupport": "Support .srt .ass",
     "playList": "Play list",
     "recommendedList": "Recommended list",
@@ -208,6 +219,16 @@
     "danmakuLoad": "Danmaku load error, please try reopen player or login website",
     "subtitleLoad": "Subtitle load error, please try reopen player or login website",
     "translateFail": "Translate fail"
+  },
+  "subtitleDomQueryDialog": {
+    "mode": {
+      "auto": "Auto detect",
+      "userInput": "Manual input"
+    },
+    "tips": {
+      "auto": "Turn on subtitles in the original page player so the program can try to capture the subtitle element automatically",
+      "userInput": "Click the subtitle element on the original page, and the program will generate a capture selector"
+    }
   },
   "subtitleTranslate": {
     "single": "Single",

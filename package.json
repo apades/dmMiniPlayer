@@ -27,7 +27,8 @@
     "archive": "node ./scripts/archive.mjs",
     "sizetest": "pnpm build && pnpm archive --size-test",
     "translate": "tsx ./scripts/auto-translate.ts",
-    "eslint": "npx eslint",
+    "eslint": "node ./scripts/eslint-changed.mjs",
+    "eslint-fixall": "npx eslint --fix",
     "update-deps": "pnpm update --depth Infinity",
     "auto-use-node": "sh ./scripts/nvm-auto-use.sh"
   },
@@ -99,6 +100,7 @@
     "mobx": "^6.16.1",
     "mobx-react": "^9.2.2",
     "node-html-parser": "^9.0.0",
+    "onnxruntime-web": "1.31.1",
     "pako": "^2.2.0",
     "preact": "^10.29.7",
     "react": "^19.2.8",

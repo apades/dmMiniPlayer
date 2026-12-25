@@ -59,6 +59,7 @@ export const getSubtitles = async (
   return subtitles.map((s: any) => ({
     label: s.lan_doc,
     value: s.subtitle_url,
+    from: 'api',
   }))
 }
 

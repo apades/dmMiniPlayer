@@ -5,8 +5,7 @@ import useEffectWithTarget from 'ahooks/es/utils/useEffectWithTarget'
 import { useEffect } from 'react'
 
 export type Target =
-  | BasicTarget<HTMLElement | Element | Window | Document>
-  | undefined
+  BasicTarget<HTMLElement | Element | Window | Document> | undefined
 function useTargetEventListener<K extends keyof HTMLElementEventMap>(
   eventName: K,
   handler: (ev: HTMLElementEventMap[K]) => void,

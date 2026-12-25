@@ -6,6 +6,7 @@ import { SideSwitcher } from '@root/core/SideSwitcher'
 import SubtitleManager from '@root/core/SubtitleManager'
 import VideoPlayerBase from '@root/core/VideoPlayer/VideoPlayerBase'
 import VideoPreviewManager from '@root/core/VideoPreviewManager'
+import type ASRAudioProvider from '@root/core/ASR/ASRAudioProvider'
 import { createElement } from '@root/utils'
 import { createContext, Dispatch, SetStateAction } from 'react'
 
@@ -26,6 +27,7 @@ export type ContextData = {
   sideSwitcher?: SideSwitcher
   videoStream?: MediaStream
   videoPreviewManger?: VideoPreviewManager
+  asrAudioProvider?: ASRAudioProvider
   keyBinding: KeyBinding
   setContext: Dispatch<SetStateAction<ContextData>>
 }

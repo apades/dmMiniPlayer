@@ -1,6 +1,7 @@
+import { uuid } from '@root/utils'
 import { OrPromise } from '@root/utils/typeUtils'
-import { useMemoizedFn } from 'ahooks'
-import { useEffect, useState } from 'react'
+import { useMemoizedFn, useUnmount } from 'ahooks'
+import { useEffect, useMemo, useState } from 'react'
 
 export function useOnce(
   cb: (stats: {
@@ -50,4 +51,17 @@ export function useAction(fn: () => OrPromise<any>, defaultLoading = false) {
   })
 
   return [isLoading, action] as const
+}
+
+export function useUniqueId() {
+  return useMemo(() => uuid(), [])
+}
+
+let id = 0
+export function useSimpleUniqueId(prefix = '') {
+  const [nowId] = useState(() => id++)
+  useUnmount(() => {
+    id--
+  })
+  return `${prefix}-sid-${nowId}`
 }

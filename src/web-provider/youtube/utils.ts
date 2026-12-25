@@ -47,6 +47,7 @@ export async function getSubtitles(
   return subtitles.map((s: any) => ({
     label: s?.name?.simpleText || s?.name?.runs?.[0]?.text || s.languageCode,
     value: s.baseUrl,
+    from: 'api',
   }))
 }
 

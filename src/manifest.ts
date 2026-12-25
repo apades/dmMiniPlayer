@@ -29,6 +29,8 @@ export const manifest: chrome.runtime.ManifestV3 = {
   host_permissions: ['<all_urls>'],
   permissions: [
     'storage',
+    'unlimitedStorage',
+    'offscreen',
     'contextMenus',
     'activeTab',
     // 'tabCapture',
@@ -36,6 +38,10 @@ export const manifest: chrome.runtime.ManifestV3 = {
   background: {
     service_worker: 'background.js',
     type: 'module',
+  },
+  // onnxruntime compiles WebAssembly in the offscreen document.
+  content_security_policy: {
+    extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'",
   },
   content_scripts: [
     {

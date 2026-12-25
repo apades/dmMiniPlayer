@@ -107,6 +107,11 @@ export class ElementPicker {
     this.pick(el)
   }
 
+  private onMouseLeave = (event: MouseEvent) => {
+    this.hoverEl = null
+    this.applyHover(null, true)
+  }
+
   private onContextMenu = (event: MouseEvent) => {
     if (this.type !== 'list' || this.isPickerEvent(event)) return
     const el = deepElementFromPoint(this.doc, event.clientX, event.clientY)
@@ -128,8 +133,8 @@ export class ElementPicker {
 
   constructor(public options: ElementPickerOptions) {
     this.type = inferType(options)
-    this.doc = document
-    this.scope = document
+    this.doc = options.document ?? document
+    this.scope = this.doc
     this.overlay = new HighlightOverlay(this.doc)
     this.panel = this.createPanel()
 
@@ -169,6 +174,7 @@ export class ElementPicker {
     this.doc.addEventListener('click', this.onClick, true)
     this.doc.addEventListener('contextmenu', this.onContextMenu, true)
     this.doc.addEventListener('keydown', this.onKeyDown, true)
+    this.doc.addEventListener('mouseleave', this.onMouseLeave, true)
 
     if (this.shouldObserve()) this.watchDom()
     return this
@@ -188,6 +194,7 @@ export class ElementPicker {
     this.doc.removeEventListener('click', this.onClick, true)
     this.doc.removeEventListener('contextmenu', this.onContextMenu, true)
     this.doc.removeEventListener('keydown', this.onKeyDown, true)
+    this.doc.removeEventListener('mouseleave', this.onMouseLeave, true)
 
     this.emit('stop', undefined)
     return this
@@ -274,7 +281,7 @@ export class ElementPicker {
     const firstEl = items.find(
       (item): item is HTMLElement => item instanceof HTMLElement,
     )
-    this.bindDocument(firstEl?.ownerDocument ?? document)
+    this.bindDocument(firstEl?.ownerDocument ?? this.doc)
     this.scope = this.doc
 
     const resolved: HTMLElement[] = []
@@ -533,7 +540,9 @@ export class ElementPicker {
 
   private ensureUi(): void {
     this.overlay.mount(this.doc.documentElement)
-    this.panel.mount(this.doc.documentElement)
+    if (this.options.showPanel !== false) {
+      this.panel.mount(this.doc.documentElement)
+    }
   }
 
   private applyHover(el: HTMLElement | null, updatePath: boolean): void {

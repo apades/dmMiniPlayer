@@ -97,6 +97,7 @@
     "subtitleFontWeight": "Ancho de fuente",
     "subtitleFontOpacity": "Transparencia de fuente",
     "subtitleFontFamily": "Fuente",
+    "subtitleOriginTextFontSizeScaleInDoubleMode": "Tamaño de fuente original (subtítulos bilingües)",
     "subtitleAutoSizeDesc": "Igual que el de danmaku [Tamaño de fuente dinámico]",
     "floatButton": "Botón flotante",
     "floatButtonPos": "Posición",
@@ -201,7 +202,8 @@
   },
   "vp": {
     "speed": "Velocidad >>",
-    "addNewSubtitle": "Agregar nuevo subtítulo",
+    "addNewSubtitle": "Cargar subtítulos desde archivo",
+    "captureWebSubtitle": "Capturar subtítulos web",
     "subtitleSupport": "Soporte .srt .ass",
     "playList": "lista de reproducción",
     "recommendedList": "Lista recomendada",
@@ -220,6 +222,16 @@
     "danmakuLoad": "Error de carga de Danmaku, intente reabrir jugador o iniciar sesión en el sitio web",
     "subtitleLoad": "Error de carga de subtítulos, intente reabrir reproductor o iniciar sesión en el sitio web",
     "translateFail": "Traducir falla"
+  },
+  "subtitleDomQueryDialog": {
+    "mode": {
+      "auto": "Detección automática",
+      "userInput": "Entrada manual"
+    },
+    "tips": {
+      "auto": "Activa los subtítulos en el reproductor de la página original para que el programa intente capturar el elemento de subtítulos automáticamente",
+      "userInput": "Haz clic en el elemento de subtítulos de la página original y el programa generará una cadena de captura"
+    }
   },
   "subtitleTranslate": {
     "single": "Soltero",
