@@ -1,3 +1,7 @@
+## v0.6.68
+Fixes:
+1. Prevented Douyin from detecting the extension and blocking the page with a high-risk plugin warning
+
 ## v0.6.67
 Fixes:
 1. Fixed Netflix subtitles failing to load or showing formatting tags
