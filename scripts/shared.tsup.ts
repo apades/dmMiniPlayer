@@ -18,6 +18,26 @@ const version = packageJson.version
 export const tsconfig = pr('../tsconfig.json')
 export const outDir = pr('../dist')
 
+/** Files the page or content-script import() must load. Keep this list minimal. */
+export function getProdWebAccessibleResources() {
+  const chunks = fs
+    .readdirSync(outDir)
+    .filter((name) => /^chunk-.+\.js$/.test(name))
+  const resources = [
+    'main.js',
+    'clogInject.js',
+    'css.css',
+    'assets/lib/protobuf.js',
+    ...chunks,
+  ]
+  for (const resource of resources) {
+    if (!fs.existsSync(pr(outDir, resource))) {
+      throw new Error(`missing web accessible resource: ${resource}`)
+    }
+  }
+  return resources
+}
+
 const envFileName = isDev ? 'dev' : 'prod'
 
 export const shareConfig = {
@@ -78,17 +98,24 @@ export const shareConfig = {
     })
     fs.copySync(pr('../assets'), pr(outDir, './assets'))
 
-    manifest.web_accessible_resources = [
-      {
-        resources: fs.readdirSync(pr(outDir)),
-        matches: ['<all_urls>'],
-      },
-      {
-        resources: ['assets/icon.png'],
-        matches: ['<all_urls>'],
-      },
-      ...(manifest.web_accessible_resources ?? []),
-    ]
+    manifest.web_accessible_resources = isDev
+      ? [
+          {
+            resources: fs.readdirSync(pr(outDir)),
+            matches: ['<all_urls>'],
+          },
+          {
+            resources: ['assets/icon.png'],
+            matches: ['<all_urls>'],
+          },
+          ...(manifest.web_accessible_resources ?? []),
+        ]
+      : [
+          {
+            resources: getProdWebAccessibleResources(),
+            matches: ['<all_urls>'],
+          },
+        ]
 
     if (isDev) {
       manifest.permissions?.push('scripting', 'declarativeNetRequest')

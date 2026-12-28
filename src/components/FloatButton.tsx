@@ -5,7 +5,6 @@ import useDebounceTimeoutCallback from '@root/hook/useDebounceTimeoutCallback'
 import useTargetEventListener from '@root/hook/useTargetEventListener'
 import { VIDEO_ID_ATTR } from '@root/shared/config'
 import env from '@root/shared/env'
-import isPluginEnv from '@root/shared/isPluginEnv'
 import PostMessageEvent from '@root/shared/postMessageEvent'
 import { FLOAT_BTN_HIDDEN, LATEST_SAVE_VERSION } from '@root/shared/storeKey'
 import configStore from '@root/store/config'
@@ -28,8 +27,7 @@ import classNames from 'classnames'
 import { observer } from 'mobx-react'
 import { FC, SVGProps, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import Browser from 'webextension-polyfill'
-import icon from '../../assets/icon.png'
+import icon from '../../assets/icon.png?inline'
 import AppRoot from './AppRoot'
 
 type Props = {
@@ -361,16 +359,7 @@ const FloatButton: FC<Props> = (props) => {
                   handleStartPIP()
                 }}
               >
-                <img
-                  className="wh-[16px]"
-                  width={16}
-                  height={16}
-                  src={
-                    isPluginEnv
-                      ? `${Browser.runtime.getURL('/assets/icon.png')}`
-                      : icon
-                  }
-                />
+                <img className="wh-[16px]" width={16} height={16} src={icon} />
               </div>
               {configStore.showReplacerBtn && (
                 <div

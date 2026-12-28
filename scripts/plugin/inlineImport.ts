@@ -67,6 +67,15 @@ export const inlineImport = (props: Props): EsbuildPlugin => {
 
       build.onLoad({ filter }, async (args) => {
         const inputPath = args.path.replace('?inline', '')
+        // Binary assets must become data URLs; utf8 would corrupt them.
+        if (inputPath.endsWith('.png')) {
+          const buf = await fs.readFile(inputPath)
+          return {
+            contents: `data:image/png;base64,${buf.toString('base64')}`,
+            watchFiles: [inputPath],
+            loader: 'text',
+          }
+        }
         // debugger
         let contents = await fs.readFile(inputPath, 'utf8')
 
