@@ -18,16 +18,25 @@ const version = packageJson.version
 export const tsconfig = pr('../tsconfig.json')
 export const outDir = pr('../dist')
 
+const chunkJsRe = /^chunk-.+\.js$/
+// setting-panel resolves its stylesheet from main.js via import.meta.url
+const settingPanelCssRe = /new URL\("\.\/([^"?]+\.css)/
+
 /** Files the page or content-script import() must load. Keep this list minimal. */
 export function getProdWebAccessibleResources() {
-  const chunks = fs
-    .readdirSync(outDir)
-    .filter((name) => /^chunk-.+\.js$/.test(name))
+  const chunks = fs.readdirSync(outDir).filter((name) => chunkJsRe.test(name))
+  const settingPanelCss = fs
+    .readFileSync(pr(outDir, 'main.js'), 'utf8')
+    .match(settingPanelCssRe)?.[1]
+  if (!settingPanelCss) {
+    throw new Error('missing setting panel css href in main.js')
+  }
   const resources = [
     'main.js',
     'clogInject.js',
     'css.css',
     'assets/lib/protobuf.js',
+    settingPanelCss,
     ...chunks,
   ]
   for (const resource of resources) {
