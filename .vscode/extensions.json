@@ -1,7 +1,10 @@
 {
     "recommendations": [
         "ms-playwright.playwright",
-        "dbaeumer.vscode-eslint",
+        "oxc.oxc-vscode",
         "bradlc.vscode-tailwindcss"
+    ],
+    "unwantedRecommendations": [
+        "dbaeumer.vscode-eslint"
     ]
 }

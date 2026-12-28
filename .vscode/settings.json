@@ -1,14 +1,8 @@
 {
     "editor.formatOnSave": true,
-    "eslint.format.enable": true,
-    "[javascript]": {
-        "editor.defaultFormatter": "dbaeumer.vscode-eslint"
-    },
-    "[typescript]": {
-        "editor.defaultFormatter": "dbaeumer.vscode-eslint"
-    },
-    "[typescriptreact]": {
-        "editor.defaultFormatter": "dbaeumer.vscode-eslint"
+    "editor.codeActionsOnSave": {
+        "source.fixAll.oxc": "always",
+        "source.fixAll.prettier": "always"
     },
     "tailwindCSS.experimental.configFile": "src/style/index.css"
 }
